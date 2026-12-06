@@ -1,0 +1,930 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{array,booktabs}
+\usepackage[final,expansion=false]{microtype}
+\usepackage{xurl}
+\usepackage[hidelinks,bookmarks=false]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+
+\DeclareRobustCommand{\leandecl}[1]{\texttt{\frenchspacing #1}}
+
+\allowdisplaybreaks
+\raggedbottom
+\emergencystretch=1.5em
+
+\title[Disproof of the Primorial Record Conjecture for OEIS A301893]{Saddle-Point Deficit and Unconditional Disproof of the Primorial Record Conjecture for OEIS A301893}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+
+\subjclass[2020]{Primary 11N25; Secondary 11A25, 11N37, 11N56}
+\keywords{OEIS A301893, OEIS A363061, OEIS A010846, regular numbers, smooth numbers, divisor function, primorials, saddle-point method, Rankin method, Chebyshev prime bounds, Lean 4 formalization}
+
+\begin{document}
+
+\begin{abstract}
+For each positive integer $m$, let $r(m)$ denote the number of integers $k \in \{1, \ldots, m\}$ that divide some nonnegative power $m^e$, let $d(m)$ denote the number of positive divisors of $m$, and set $\rho(m) = r(m)/d(m)$. Let $P_i = \prod_{j=1}^{i} p_j$ denote the $i$-th primorial, with $P_0 = 1$. Sequence A301893 in the On-Line Encyclopedia of Integer Sequences records the strict record setters of $\rho(m)$, that is, those positive integers $m$ satisfying $\rho(m) > \rho(n)$ for every $1 \le n < m$, and carries two conjectures on its structure: first, that every term of the sequence other than $18$ and $150$ is squarefree, and second, that $P_i$ belongs to the sequence for $i = 0$ and for every $i > 2$. Using only elementary two-sided prime-sum estimates, tilted geometric generating functions on finite sets of primes, and a prime-existence theorem in dyadic intervals, without appealing to the Prime Number Theorem or to computer search for the asymptotic argument, we disprove the second conjecture unconditionally. Specifically, we prove that the unique positive saddle point $\beta_i$ determined by $\sum_{j=1}^{i} (\log p_j)/(p_j^{\beta_i} - 1) = \log P_i$ obeys $2 + (11/10)/\log p_i \le p_i^{\beta_i} \le 2 + (5/2)/\log p_i$ for all sufficiently large $i$, so each top prime factor of $P_i$ multiplies the divisor count by $2$ while multiplying the tilted smooth-number envelope by strictly less than $2$. Truncating $k \asymp p_i / (\log p_i)^2$ top primes from $P_i$ and inserting a single larger prime yields squarefree witnesses $m = P_{i-k} q < P_i$ achieving $\log(\rho(m)/\rho(P_i)) \ge c \, i / (\log i)^2$, together with a matching upper bound $\log(\max_{1 \le n \le P_i} \rho(n)/\rho(P_i)) \le C \, i / (\log i)^2$; hence only finitely many primorials belong to the sequence. We also establish the exact first-order global envelope $\log(\max_{1 \le m \le X} \rho(m)) = (\log 2 + O(1/\log \log X)) (\log X)/\log \log X$, prove that every fixed value of $\omega(m)$ contributes only finitely many terms, classify all nonsquarefree terms with $\omega(m) \le 4$ unconditionally as $\{18, 150\}$, and prove arbitrary-$\omega$ exclusion theorems for large-prime factors, nonsquarefree primorial multiples, and high-multiplicity integers. All definitions and theorems are machine-verified in Lean 4 with Mathlib and zero nonstandard axioms.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+\subsection{Regular numbers, the ratio $\rho(m)$, and the OEIS A301893 conjectures}
+
+For a positive integer $m$, an integer $k \in \{1, \ldots, m\}$ is said to be \emph{regular modulo $m$\emph{ (or }$m$-regular}) if there exists a nonnegative integer $e$ such that $k \mid m^e$, equivalently if every prime factor of $k$ also divides $m$. Write
+\[
+r(m) = \bigl|\{k \in \{1, \ldots, m\} : \exists e \in \mathbb{N},\; k \mid m^e\}\bigr|
+\]
+
+for the regular-number counting function (recorded as A010846, contributed by Olivier G\'erard \cite{OEISA010846}) and
+\[
+d(m) = \bigl|\{k \in \{1, \ldots, m\} : k \mid m\}\bigr|
+\]
+
+for the classical divisor function (recorded as A000005 \cite{OEISA000005}). Since every positive divisor of $m$ divides $m^1$, one has $1 \le d(m) \le r(m) \le m$, and the rational ratio
+\[
+\rho(m) = \frac{r(m)}{d(m)} \ge 1
+\]
+
+measures the multiplicative excess of $m$-regular integers in $[1, m]$ over ordinary divisors of $m$, with equality $\rho(m) = 1$ if and only if $\omega(m) \le 1$, where $\omega(m)$ denotes the number of distinct prime factors of $m$.
+
+On March 28, 2018, Michael De Vlieger introduced sequence A301893 in the On-Line Encyclopedia of Integer Sequences \cite{OEISA301893} as the sequence of strict record setters for $\rho(m)$, namely those positive integers $m$ such that
+\begin{equation}\label{eq:1}
+\rho(m) > \rho(n) \qquad \text{for all } 1 \le n < m,
+\end{equation}
+
+equivalently $r(n) \, d(m) < r(m) \, d(n)$ for every integer $n$ with $1 \le n < m$. The sequence begins
+\[
+\begin{aligned}
+&1,\; 6,\; 10,\; 18,\; 22,\; 30,\; 42,\; 66,\; 78,\; 102, \\
+&114,\; 138,\; 150,\; 174,\; 210,\; 330,\; 390,\; \ldots
+\end{aligned}
+\]
+
+with offset $1$. Write $2 = p_1 < p_2 < p_3 < \ldots$ for the increasing enumeration of the rational primes (indexed in Lean 4 as \leandecl{Nat.nth Nat.Prime k} for $k = j - 1 \ge 0$) and
+\[
+P_i = \prod_{j=1}^{i} p_j
+\]
+
+for the $i$-th primorial (with $P_0 = 1$, recorded as A002110 \cite{OEISA002110}). The value $r(P_i)$ counts $p_i$-smooth positive integers not exceeding $P_i$ and is recorded separately as A363061 (authored by David A. Corneth and Michael De Vlieger \cite{OEISA363061}); since $P_i$ is squarefree with $\omega(P_i) = i$, one has $d(P_i) = 2^i$ and $\rho(P_i) = r(P_i) / 2^i$.
+
+In the comments of A301893, Michael De Vlieger posed two conjectures governing the global arithmetic of the sequence \cite{OEISA301893}:
+\begin{itemize}
+\item \textbf{Conjecture~1} (nonsquarefree terms). \emph{Every member of A301893 other than $18 = 2 \cdot 3^2$ and $150 = 2 \cdot 3 \cdot 5^2$ is squarefree.} (We remark that the accompanying informal comment on A301893 asserting $d(a(n)) = 2^e$ with $e \ne 1$ applies specifically to the squarefree terms of A301893, since $d(18) = 6$ and $d(150) = 12$, whereas $e \ne 1$ holds unconditionally because every prime power $p^a$ with $a \ge 1$ satisfies $\rho(p^a) = 1 = \rho(1)$.)
+\item \textbf{Conjecture~2} (primorial membership). \emph{For $i = 0$ and every integer $i > 2$, the primorial $P_i = \mathrm{A002110}(i)$ belongs to A301893.} (Here $P_1 = 2$ fails with $\rho(2) = 1 = \rho(1)$, while $P_2 = 6 = a(2)$ also belongs to A301893 with $\rho(6) = 5/4 > 1$, so the primorial indices $i \le 10$ belonging to A301893 are $i = 0$ and $2 \le i \le 10$.)
+\end{itemize}
+
+At first sight, Conjecture~2 is extraordinarily persuasive. Among all integers with a prescribed number $i$ of distinct prime factors, replacing the prime support by the smallest $i$ primes $\{p_1, \ldots, p_i\}$ maximizes the density of smooth numbers below any fixed threshold, while taking exponents equal to $1$ minimizes the divisor denominator $d(m) = \prod_{j=1}^{i} (e_j + 1)$ to $2^i$. Numerically, $P_0 = 1$ and every single primorial $P_2 = 6$, $P_3 = 30$, $P_4 = 210$, $P_5 = 2310$, $P_6 = 30030$, $P_7 = 510510$, $P_8 = 9699690$, $P_9 = 223092870$, and $P_{10} = 6469693230$ sets a genuine strict record in A301893, sweeping across ten orders of magnitude without a single failure.
+
+\subsection{Summary of main results}
+
+The central result of this paper is an unconditional, completely elementary, computer-free and Prime-Number-Theorem-free disproof of Conjecture~2, embedded within a self-contained analytic and arithmetic theory of $\rho(m)$ and A301893.
+\begin{enumerate}
+\item \emph{}Unconditional disproof and sharp $\Theta(i / (\log i)^2)$ saddle-point deficit for primorials (Theorems 10, 11, 12, and 15).\emph{} For each finite nonempty set $S$ of primes and each $\alpha > 0$, consider the Euler cumulant, tilted logarithmic mean, and tilted logarithmic variance
+\begin{equation}\label{eq:2}
+\begin{aligned}
+\Phi_S(\alpha) &= \sum_{p \in S} \bigl(-\log(1 - p^{-\alpha})\bigr), \\
+\mu_S(\alpha) &= \sum_{p \in S} \frac{\log p}{p^{\alpha} - 1}, \qquad
+V_S(\alpha) = \sum_{p \in S} \frac{p^{\alpha} (\log p)^2}{(p^{\alpha} - 1)^2}.
+\end{aligned}
+\end{equation}
+
+For $S_i = \{p_1, \ldots, p_i\}$ ($i \ge 1$) and target $L_i = \log P_i = \vartheta(p_i) = \sum_{j=1}^{i} \log p_j$, the equation $\mu_{S_i}(\beta_i) = \log P_i$ has a unique solution $\beta_i > 0$. We prove that $p_i^{\beta_i} > 2$ for every $i \ge 2$ and that
+\begin{equation}\label{eq:3}
+2 + \frac{11/10}{\log p_i} \le p_i^{\beta_i} \le 2 + \frac{5/2}{\log p_i}
+\end{equation}
+
+for all sufficiently large $i$. The strict positive shift $+(11/10)/\log p_i$ above the break-even value $2$ creates a marginal Euler-factor defect at every top prime $p \in ((39/50) p_i, p_i]$: keeping $p$ inside the support multiplies the Rankin smooth-number factor $(1 - p^{-\beta_i})^{-1}$ by at most $2 - c_1 / \log p_i$, whereas it multiplies the divisor count $d(P_i) = 2^i$ by $2$. Removing $k = \lfloor (1/200) p_i / (\log p_i)^2 \rfloor$ top primes from $S_i$ and multiplying $P_{i-k}$ by a single Bertrand prime $q > p_{i-k}$ such that $P_i / 2 \le P_{i-k} q < P_i$ accumulates a first-order logarithmic gain $\ge (1/1600) p_i / (\log p_i)^3$, while paying a second-order saddle-point curvature penalty $\le (1/4000) p_i / (\log p_i)^3$ and only a negligible subleading Chebyshev concentration loss $O(\sqrt{p_i / \log p_i})$. Consequently, there exist absolute constants $0 < c \le C$ and an index $I_0 \ge 3$ such that for every $i \ge I_0$, one finds a squarefree witness $m = P_{i-k} q < P_i$ with $\omega(m) = i - k + 1$ and $P_i \le 2 m$ satisfying $\rho(m) \ge \exp(c \, i / (\log i)^2) \rho(P_i)$ and $\rho(m) \ge \exp(c \, p_i / (\log p_i)^3) \rho(P_i)$, while simultaneously
+\begin{equation}\label{eq:4}
+\frac{c \, i}{(\log i)^2}
+\le \log\left(\frac{M(P_i - 1)}{\rho(P_i)}\right)
+\le \log\left(\frac{M(P_i)}{\rho(P_i)}\right)
+\le \frac{C \, i}{(\log i)^2},
+\end{equation}
+
+where $M(X) = \max_{1 \le m \le X} \rho(m)$. In particular, $P_i \notin \mathrm{A301893}$ for all $i \ge I_0$, $M(P_i - 1)/\rho(P_i) \to +\infty$ as $i \to \infty$, the set $\{i \in \mathbb{N} : P_i \in \mathrm{A301893}\}$ is finite, and Conjecture~2 of A301893 is false.
+
+\item \textbf{Exact zero-PNT global envelope and A363061 asymptotic law (Theorem~13).} Although $P_i$ fails to set a record for all large $i$, the primorials capture the exact first-order growth of $M(X)$: there exists an absolute constant $C > 0$ such that
+\begin{equation}\label{eq:5}
+\left|\frac{\log M(X)}{(\log X)/\log \log X} - \log 2\right| \le \frac{C}{\log \log X}
+\qquad \text{for all } X \ge 16,
+\end{equation}
+
+hence the normalized ratio $\log M(X) / ((\log X)/\log \log X)$ tends to $\log 2$, and likewise $\log \rho(P_i) / ((\log P_i)/\log \log P_i)$ tends to $\log 2$, and there exists $C' > 0$ such that
+\begin{equation}\label{eq:6}
+\left|\frac{\log r(P_i) - i \log 2}{(\log P_i)/\log p_i} - \log 2\right| \le \frac{C'}{\log p_i}
+\qquad \text{for all } i \ge 3.
+\end{equation}
+\item \emph{}Initial classification, fixed-$\omega$ finiteness, unconditional $\omega \le 4$ resolution of Conjecture~1, and arbitrary-$\omega$ nonsquarefree exclusions (Theorems 1--7 and 14).\emph{} Write $\Psi_S(x)$ for the number of $S$-smooth positive integers $n \le x$. Combining the two-sided weighted lattice-simplex bounds on $\Psi_S(x)$ with injective prime-compression monotonicity (Theorem~1), we prove that $\{m \in \mathrm{A301893} : \omega(m) = k\}$ is finite for every $k \in \mathbb{N}$, that A301893 is infinite with $\omega(m) \to \infty$ along the sequence, and that $M(X)/(\log X)^k \to +\infty$ for every $k \in \mathbb{N}$ (Theorem~2). We determine $\mathrm{A301893} \cap [1, 210]$ exactly as its first $15$ terms, establish $P_0, P_2, P_3, P_4, P_5, P_6 \in \mathrm{A301893}$ and $P_1 \notin \mathrm{A301893}$ along with the exact values $r(P_0), \ldots, r(P_6)$ and $\rho(P_6) < \rho(36330)$, $\rho(P_6) < \rho(46410)$ (Theorem~3), and prove unconditionally over all positive integers $m$ that
+\begin{equation}\label{eq:7}
+\bigl\{m \ge 1 : m \in \mathrm{A301893},\; m \text{ is not squarefree, and } \omega(m) \le 4\bigr\} = \{18, 150\}
+\end{equation}
+
+(Theorems 4, 5, and 6). For arbitrary unrestricted $\omega(m)$, we prove three distinct exclusion theorems toward Conjecture~1: first, for every nonempty finite set $S$ of primes there exists a single threshold $Q_0$ (uniform in both $B$ and $a$) such that for every prime $p \ge Q_0$, every $B \ge 1$ with $\mathrm{supp}(B) = S$, and every $a \ge 2$, one has $B p^a \notin \mathrm{A301893}$, and moreover $B p \notin \mathrm{A301893}$ whenever $B$ is not squarefree (Theorem~7); second, for all sufficiently large $i$ and every $P_i$-regular multiplier $b \ge 2$ with $\log b \le c_0 p_i / (\log p_i)^2$, one has $b P_i \notin \mathrm{A301893}$, so in particular $\{i \in \mathbb{N} : \exists p \text{ prime},\; p \mid P_i \text{ and } p P_i \in \mathrm{A301893}\}$ (the family generalizing $18 = 3 P_2$ and $150 = 5 P_3$) is finite (Theorem~14); and third, there exist $C_0 > 0$ and $M_0 \ge 16$ such that every $m \ge M_0$ with $d(m) \ge 2^{\omega(m)} \exp(C_0 \sqrt{(\log m)/\log \log m})$ satisfies $m \notin \mathrm{A301893}$ (Theorem~14).
+\end{enumerate}
+
+\subsection{Relation to existing literature and open problems}
+
+The analytic machinery governing smooth numbers $\Psi(x, y) = \Psi_{\{p \le y\}}(x)$ has a rich classical history. Rankin \cite{Rankin1938} introduced the exponential-moment upper bound $\Psi(x, y) \le x^{\alpha} \prod_{p \le y} (1 - p^{-\alpha})^{-1}$ in the study of large prime gaps. The behavior of $\Psi(x, y)$ across intermediate and small values of $y$ relative to $x$ was developed by de Bruijn \cite{deBruijn1951,deBruijn1966}, with the latter work adapting the Rankin parameter systematically into the saddle-point regime, and refined for very small $y$ by Ennola \cite{Ennola1969}; subsequently Hildebrand and Tenenbaum \cite{HildebrandTenenbaum1986} established uniform saddle-point asymptotics for $\Psi(x, y)$ throughout the full range $x \ge y \ge 2$ via contour integration (see also the survey of Granville \cite{Granville2008} and the monograph of Tenenbaum \cite{Tenenbaum2015}). In the primorial regime $x = P_i$ and $y = p_i$, one has $u = (\log x)/\log y = \vartheta(p_i)/\log p_i \asymp p_i / (\log p_i)^2$, so $y \asymp \log x$ sits precisely at the critical phase transition $p_i^{\beta_i} \to 2$ of the Hildebrand--Tenenbaum saddle point \cite{HildebrandTenenbaum1986}.
+
+Rather than importing contour-integral saddle-point theorems or the Prime Number Theorem, our formal proof extracts the exact threshold shift \eqref{eq:3} and the two-sided $\Theta(i / (\log i)^2)$ deficit \eqref{eq:4} directly from two purely real-variable tools: (i) the classical factorial identity and mod-$30$ alternating combination of Chebyshev \cite{Chebyshev1852} yielding the explicit constant $A_1 = (\log 2)/2 + (\log 3)/3 + (\log 5)/5 - (\log 30)/30 > 0.9212$ and the two-sided bound $A_1 x - O(\sqrt{x} (\log x)^2) \le \vartheta(x) \le (6/5) A_1 x + O((\log x)^2)$ (see also Hardy and Wright \cite[Chapter~XXII]{HardyWright2008}), which supplies a positive density of primes in $((39/50) x, x]$ because $39/50 = 0.78 < 5/6 = 0.8333\ldots$; and (ii) a four-line factorized tilted Chebyshev variance inequality on the exact probability measure $\mathbb{P}_{\alpha}(n) = n^{-\alpha} \prod_{p \in S} (1 - p^{-\alpha})$ over all $S$-smooth integers, replacing contour integration entirely and sacrificing only a factor of $1/2$ at a subleading shift $\Delta \asymp \sqrt{p_i \log p_i}$, paired with Bertrand's postulate in its elementary proof by Erd\H{o}s \cite{Erdos1932} (already formalized in Mathlib) to place the witness $P_{i-k} q$ in $[P_i / 2, P_i)$. For the low-$\omega$ lattice-simplex estimates $\prod_{p \in S} (\log x)/\log p \le |S|! \, \Psi_S(x)$ and $|S|! \, \Psi_S(x) \le \prod_{p \in S} (\log x + \log p)/\log p$, we similarly follow the classical simplex volume argument of Ennola \cite{Ennola1969} and Hardy and Wright \cite{HardyWright2008}.
+
+Two natural problems remain open beyond the scope of the present formalization:
+\begin{itemize}
+\item \emph{Full unrestricted Conjecture~1.} While Theorem~6 settles Conjecture~1 unconditionally for all $m$ with $\omega(m) \le 4$ and Theorems 2, 7, and 14 rule out fixed-$\omega$ tails, large-prime extensions, primorial multiples $b P_i$ with $\log b \le c_0 p_i / (\log p_i)^2$, and high-multiplicity integers obeying $d(m) \ge 2^{\omega(m)} \exp(C_0 \sqrt{(\log m)/\log \log m})$, ruling out low-multiplicity candidates such as $4 m_0$ (for odd squarefree $m_0$ with large $\omega(m_0)$, where $d(4 m_0)/d(2 m_0) = 3/2$ and shifting $2 m_0$ to $4 m_0$ adds $\beta \log 2 < \log(3/2)$ to $\beta \log m$ once $\beta < \log(3/2)/\log 2 \approx 0.5850$) across all intermediate prime supports uniformly in $\omega(m)$ remains open.
+\item \emph{Exact finite list of primorial terms in A301893.} Theorem~12 proves that $\{i \in \mathbb{N} : P_i \in \mathrm{A301893}\}$ is finite without determining its exact elements. Exact numerical evaluation (reported as unformalized computational context in Section~1.4 and Table~\ref{tab:primorials}) indicates that the minimal counterexample to Conjecture~2 is $i = 11$, namely $P_{11} = 200560490130$, which is strictly beaten by $m = P_7 \cdot 392857 = 200557427070 < P_{11}$, and strongly suggests that $\{i \in \mathbb{N} : P_i \in \mathrm{A301893}\} = \{0, 2, 3, 4, 5, 6, 7, 8, 9, 10\}$; closing the finite gap between $i = 11$ and the effective threshold $I_0$ of Theorem~11 in a formal proof remains open.
+\end{itemize}
+
+\subsection{Numerical profile and the minimal empirical counterexample $i = 11$}
+
+Table~\ref{tab:initial} lists all $15$ terms of A301893 in $[1, 210]$ (machine-verified in Theorem~3), together with the next primorials $P_5 = 2310$ and $P_6 = 30030$ (both verified to lie in A301893 in Theorem~3, at empirical sequence indices $a(32)$ and $a(62)$) and the immediately following term $a(63) = 36330 = P_4 \cdot 173$, which already illustrates the prime-truncation mechanism by dropping the two primes $11, 13$ from $P_6$ and multiplying $P_4 = 210$ by the single prime $173$.
+\begin{table}[htbp]
+\centering
+\caption{Initial terms of OEIS A301893 on $[1, 210]$, together with $a(32) = P_5$, $a(62) = P_6$, and the prime-truncated record $a(63) = 36330$.}
+\label{tab:initial}
+\small
+\begin{tabular}{@{}rrlrrll@{}}
+\toprule
+$n$ & $a(n)$ & Factorization & $r(a(n))$ & $d(a(n))$ & $\rho(a(n))$ & Squarefree \\
+\midrule
+$1$ & $1$ & $1 = P_0$ & $1$ & $1$ & $1$ & yes \\
+$2$ & $6$ & $2 \cdot 3 = P_2$ & $5$ & $4$ & $5/4 = 1.2500$ & yes \\
+$3$ & $10$ & $2 \cdot 5$ & $6$ & $4$ & $3/2 = 1.5000$ & yes \\
+$4$ & $18$ & $2 \cdot 3^2$ & $10$ & $6$ & $5/3 \approx 1.6667$ & no \\
+$5$ & $22$ & $2 \cdot 11$ & $7$ & $4$ & $7/4 = 1.7500$ & yes \\
+$6$ & $30$ & $2 \cdot 3 \cdot 5 = P_3$ & $18$ & $8$ & $9/4 = 2.2500$ & yes \\
+$7$ & $42$ & $2 \cdot 3 \cdot 7$ & $19$ & $8$ & $19/8 = 2.3750$ & yes \\
+$8$ & $66$ & $2 \cdot 3 \cdot 11$ & $22$ & $8$ & $11/4 = 2.7500$ & yes \\
+$9$ & $78$ & $2 \cdot 3 \cdot 13$ & $23$ & $8$ & $23/8 = 2.8750$ & yes \\
+$10$ & $102$ & $2 \cdot 3 \cdot 17$ & $25$ & $8$ & $25/8 = 3.1250$ & yes \\
+$11$ & $114$ & $2 \cdot 3 \cdot 19$ & $26$ & $8$ & $13/4 = 3.2500$ & yes \\
+$12$ & $138$ & $2 \cdot 3 \cdot 23$ & $27$ & $8$ & $27/8 = 3.3750$ & yes \\
+$13$ & $150$ & $2 \cdot 3 \cdot 5^2$ & $41$ & $12$ & $41/12 \approx 3.4167$ & no \\
+$14$ & $174$ & $2 \cdot 3 \cdot 29$ & $29$ & $8$ & $29/8 = 3.6250$ & yes \\
+$15$ & $210$ & $2 \cdot 3 \cdot 5 \cdot 7 = P_4$ & $68$ & $16$ & $17/4 = 4.2500$ & yes \\
+$32$ & $2310$ & $P_5$ & $283$ & $32$ & $283/32 \approx 8.8438$ & yes \\
+$62$ & $30030$ & $P_6$ & $1161$ & $64$ & $1161/64 \approx 18.1406$ & yes \\
+$63$ & $36330$ & $P_4 \cdot 173$ & $584$ & $32$ & $73/4 = 18.2500$ & yes \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:primorials} displays the exact computational profile of the primorials $P_0$ through $P_{13}$ (included strictly for numerical context; our formal disproof in Theorems 11 and 15 is wholly analytic and does not evaluate $P_{11}$, $P_{12}$, or $P_{13}$). By Theorem~1, every candidate beater $n < P_i$ may be compressed to a prime-monotone product whose prime factors form a prefix $S_s$, and among $P_s \cdot q < P_{11}$ with $q > p_s$ prime, choosing $s = 7$ ($P_7 = 510510$) and the prime $q = 392857$ yields $m_{11} = 200557427070 < 200560490130 = P_{11}$ with
+\[
+\begin{aligned}
+r(m_{11}) &= \Psi_{S_7}(m_{11}) + \Psi_{S_7}(\lfloor m_{11}/q \rfloor) + \Psi_{S_7}(\lfloor m_{11}/q^2 \rfloor) \\
+&= 178029 + 4843 + 1 = 182873,
+\end{aligned}
+\]
+
+so $\rho(m_{11}) = 182873 / 256 \approx 714.347656 > 711.161133 \approx 1456458 / 2048 = \rho(P_{11})$. At $i = 12$ ($P_{12} = 7420738134810$), the witness $m_{12} = P_8 \cdot 765047 = 7420718735430 < P_{12}$ achieves $\rho(m_{12}) = 794100 / 512 = 1550.9765625 > 1491.029541 \approx 6107257 / 4096 = \rho(P_{12})$ (ratio $1.040205$); at $i = 13$ ($P_{13} = 304250263527210$), the witness $m_{13} = P_9 \cdot 1363781 = 304249817341470 < P_{13}$ achieves $\rho(m_{13}) = 3396590 / 1024 \approx 3316.982422 > 3118.632202 \approx 25547835 / 8192 = \rho(P_{13})$ (ratio $1.063602$). Notice how $p_i^{\beta_i}$ stays strictly above $2$ across the entire table, in exact agreement with \eqref{eq:3}.
+\begin{table}[htbp]
+\centering
+\caption{Exact profile of the primorials $P_0, \ldots, P_{13}$, their regular counts $r(P_i) = \mathrm{A363061}(i)$, saddle-point values $p_i^{\beta_i}$, and A301893 record status.}
+\label{tab:primorials}
+\footnotesize
+\setlength{\tabcolsep}{3.4pt}
+\begin{tabular}{@{}rrrrrrl@{}}
+\toprule
+$i$ & $P_i$ & $r(P_i)$ & $d(P_i)$ & $\rho(P_i)$ & $p_i^{\beta_i}$ & Status in A301893 \\
+\midrule
+$0$ & $1$ & $1$ & $1$ & $1.000000$ & -- & in (Theorem~3) \\
+$1$ & $2$ & $2$ & $2$ & $1.000000$ & $2.0000$ & out ($\rho(1) = 1$, Theorem~3) \\
+$2$ & $6$ & $5$ & $4$ & $1.250000$ & $2.3437$ & in (Theorem~3) \\
+$3$ & $30$ & $18$ & $8$ & $2.250000$ & $2.6866$ & in (Theorem~3) \\
+$4$ & $210$ & $68$ & $16$ & $4.250000$ & $2.7571$ & in (Theorem~3) \\
+$5$ & $2310$ & $283$ & $32$ & $8.843750$ & $2.9433$ & in (Theorem~3) \\
+$6$ & $30030$ & $1161$ & $64$ & $18.140625$ & $2.8319$ & in (Theorem~3) \\
+$7$ & $510510$ & $4843$ & $128$ & $37.835938$ & $2.8643$ & in (computational) \\
+$8$ & $9699690$ & $19985$ & $256$ & $78.066406$ & $2.7757$ & in (computational) \\
+$9$ & $223092870$ & $83074$ & $512$ & $162.253906$ & $2.7826$ & in (computational) \\
+$10$ & $6469693230$ & $349670$ & $1024$ & $341.474609$ & $2.8267$ & in (computational) \\
+$11$ & $200560490130$ & $1456458$ & $2048$ & $711.161133$ & $2.7502$ & out ($P_7 \cdot 392857$) \\
+$12$ & $7420738134810$ & $6107257$ & $4096$ & $1491.029541$ & $2.7705$ & out ($P_8 \cdot 765047$) \\
+$13$ & $304250263527210$ & $25547835$ & $8192$ & $3118.632202$ & $2.7422$ & out ($P_9 \cdot 1363781$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Formal Definitions and Structural Reductions}
+
+We begin by recording the fifteen public definitions in \leandecl{OeisA301893.lean}, organized in exact correspondence with the Lean development. Throughout, $\mathbb{N} = \{0, 1, 2, \ldots\}$ denotes the natural numbers and $\mathrm{supp}(m)$ denotes the finite set of prime factors of $m$ (\leandecl{m.primeFactors}).
+
+\begin{definition}[{Core arithmetic invariants and A301893 membership}]\label{def:1}
+For $m, i, X \in \mathbb{N}$ and a finite set $S \subset \mathbb{N}$:
+\begin{enumerate}
+\item \leandecl{regularCount m} is $r(m) = |\{k \in [1, m] : \exists e \in \mathbb{N},\; k \mid m^e\}|$ (\leandecl{OeisA301893.lean\allowbreak\#L67}).
+\item \leandecl{divisorCount m} is $d(m) = |\mathrm{divisors}(m)|$ (\leandecl{OeisA301893.lean\allowbreak\#L71}).
+\item \leandecl{regularDivisorRatio m} is the real quotient $\rho(m) = r(m)/d(m)$ (equal to $0$ when $m = 0$) (\leandecl{OeisA301893.lean\allowbreak\#L75}).
+\item \leandecl{maxRegularDivisorRatio X} is the running maximum $M(X) = \sup\{\rho(m) : 1 \le m \le X\}$ (\leandecl{OeisA301893.lean\allowbreak\#L80}).
+\item \leandecl{IsA301893 m} is the proposition $1 \le m \land \forall n \in \mathbb{N},\; 1 \le n \to n < m \to r(n) \, d(m) < r(m) \, d(n)$, where $d(m) = |\mathrm{divisors}(m)|$ (\leandecl{OeisA301893.lean\allowbreak\#L86}).
+\item \leandecl{smoothCount S x} is $\Psi_S(x) = |\{n \in [1, x] : \mathrm{supp}(n) \subseteq S\}|$ (\leandecl{OeisA301893.lean\allowbreak\#L92}).
+\item \leandecl{firstPrimes i} is $S_i = \{\mathrm{nthPrime}(k) : 0 \le k < i\} = \{p_1, \ldots, p_i\}$ (\leandecl{OeisA301893.lean\allowbreak\#L96}).
+\item \leandecl{primorial i} is $P_i = \prod_{k=0}^{i-1} \mathrm{nthPrime}(k)$, with $\mathrm{nthPrime}(k) = p_{k+1}$ and $P_0 = 1$ (\leandecl{OeisA301893.lean\allowbreak\#L101}).
+\end{enumerate}
+\end{definition}
+
+\begin{definition}[{Primorial smooth counts, Chebyshev functions, saddle-point moments, and initial set}]\label{def:2}
+For $i \in \mathbb{N}$, $x, \alpha \in \mathbb{R}$, and a finite set $S \subset \mathbb{N}$:
+\begin{enumerate}
+\item \leandecl{primorial\allowbreak Regular\allowbreak Count i} is $r(P_i) = \mathrm{A363061}(i)$ (formalized at \leandecl{OeisA301893.lean\allowbreak\#L105}).
+\item \leandecl{chebyshev\allowbreak Theta x} is Chebyshev's sum $\vartheta(x) = \sum_{p \le \lfloor x \rfloor,\, p \text{ prime}} \log p$ (\leandecl{OeisA301893.lean\allowbreak\#L109}).
+\item \leandecl{chebyshevConst} is $A_1 = (\log 2)/2 + (\log 3)/3 + (\log 5)/5 - (\log 30)/30$ (\leandecl{OeisA301893.lean\allowbreak\#L115}).
+\item \leandecl{smooth\allowbreak Cumulant S alpha} equals $\Phi_S(\alpha) = -\sum_{p \in S} \log(1 - p^{-\alpha})$ (at \leandecl{OeisA301893.lean\allowbreak\#L121}).
+\item \leandecl{smoothMean S alpha} is $\mu_S(\alpha) = \sum_{p \in S} (\log p)/(p^{\alpha} - 1)$ (defined at \leandecl{OeisA301893.lean\allowbreak\#L126}).
+\item \leandecl{smooth\allowbreak Variance S alpha} is $V_S(\alpha) = \sum_{p \in S} p^{\alpha} (\log p)^2 / (p^{\alpha} - 1)^2$ (\leandecl{OeisA301893.lean\allowbreak\#L132}).
+\item \leandecl{a301893UpTo210} is the $15$-element finite set $\{1,\allowbreak 6,\allowbreak 10,\allowbreak 18,\allowbreak 22,\allowbreak 30,\allowbreak 42,\allowbreak 66,\allowbreak 78,\allowbreak 102,\allowbreak 114,\allowbreak 138,\allowbreak 150,\allowbreak 174,\allowbreak 210\}$ (\leandecl{OeisA301893.lean\allowbreak\#L137}).
+\end{enumerate}
+\end{definition}
+
+The opening theorem collects the exact characterization of \leandecl{IsA301893} via $\rho$, the reduction of $r(m)$ to $\Psi_{\mathrm{supp}(m)}(m)$, the one-step and iterated prime-deletion recurrences for $\Psi_S(x)$, injective prime-compression monotonicity onto smaller primes (in particular onto $S_{\omega(m)}$), the sharp characterization $r(m) = d(m) \leftrightarrow \omega(m) \le 1$ excluding all prime powers from A301893, and the identity $d(m) = 2^{\omega(m)}$ on squarefree terms.
+
+\begin{theorem}[{Support identity, deletion recurrence, and prime-compression monotonicity; \leandecl{OeisA301893.lean\allowbreak\#L357}}]\label{the:1}
+The following structural properties hold.
+\begin{enumerate}
+\item For every $m \in \mathbb{N}$, $m \in \mathrm{A301893}$ if and only if $m \ge 1$ and $\rho(k) < \rho(m)$ for all $1 \le k < m$.
+\item For every $m \ge 1$, $r(m) = \Psi_{\mathrm{supp}(m)}(m)$.
+\item For every finite set of primes $S$, every $p \in S$, and every $x \in \mathbb{N}$,
+\begin{equation}\label{eq:8}
+\Psi_S(x) = \Psi_{S \setminus \{p\}}(x) + \Psi_S(\lfloor x / p \rfloor)
+= \sum_{e=0}^{\lfloor \log_p x \rfloor} \Psi_{S \setminus \{p\}}(\lfloor x / p^e \rfloor).
+\end{equation}
+\item For any finite sets of primes $S$ and $T$ and any map $f : \mathbb{N} \to \mathbb{N}$ injective on $S$ with $f(p) \in T$ and $f(p) \le p$ for all $p \in S$, one has $\Psi_S(x) \le \Psi_T(x)$ for all $x \in \mathbb{N}$. In particular, $r(m) \le \Psi_{S_{\omega(m)}}(m)$ for every $m \ge 1$.
+\item For every $m \ge 1$, $d(m) \le r(m)$, with equality $r(m) = d(m)$ if and only if $\omega(m) \le 1$. Consequently, no integer $m$ with $\omega(m) = 1$ belongs to $\mathrm{A301893}$, while every squarefree $m \in \mathrm{A301893}$ satisfies $d(m) = 2^{\omega(m)}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Statement~1 follows on clearing the positive denominators $d(k) \ge 1$ and $d(m) \ge 1$ in the cross-multiplied inequality $r(k) d(m) < r(m) d(k)$. For statement 2, an integer $k \in [1, m]$ divides some power $m^e$ if and only if every prime dividing $k$ divides $m$ (taking $e = \max_{p \mid k} v_p(k)$ in the reverse direction), which is $\mathrm{supp}(k) \subseteq \mathrm{supp}(m)$. For statement 3, splitting the $S$-smooth integers in $[1, x]$ according to whether $p \nmid n$ or $p \mid n$ (writing $n = p u$ with $1 \le u \le \lfloor x / p \rfloor$ in the second case) gives the recurrence $\Psi_S(x) = \Psi_{S \setminus \{p\}}(x) + \Psi_S(\lfloor x / p \rfloor)$; partitioning instead by the exact valuation $e = v_p(n) \in [0, \lfloor \log_p x \rfloor]$ and writing $n = p^e u$ with $\mathrm{supp}(u) \subseteq S \setminus \{p\}$ yields the finite sum in \eqref{eq:8}.
+
+For statement 4, the multiplicative map sending $n = \prod_{p \in S} p^{e_p}$ to $\phi(n) = \prod_{p \in S} f(p)^{e_p}$ is injective by unique factorization (since $f$ is injective on $S$ and maps into primes in $T$), preserves $\mathrm{supp}(\phi(n)) \subseteq T$, and satisfies $1 \le \phi(n) \le n \le x$ because $f(p) \le p$ for each $p \in S$; thus $\Psi_S(x) \le \Psi_T(x)$. Enumerating $\mathrm{supp}(m) = \{q_1 < \ldots < q_k\}$ with $k = \omega(m)$ and setting $f(q_j) = p_j \le q_j$ specializes this to $r(m) = \Psi_{\mathrm{supp}(m)}(m) \le \Psi_{S_{\omega(m)}}(m)$.
+
+For statement 5, every positive divisor of $m$ divides $m^1$, so $d(m) \le r(m)$. If $\omega(m) \le 1$, then either $m = 1$ ($r(1) = d(1) = 1$) or $m = p^a$ with $p$ prime and $a \ge 1$, whose $m$-regular elements in $[1, p^a]$ are precisely the $a + 1 = d(p^a)$ divisors $\{1, p, \ldots, p^a\}$. Conversely, if $\omega(m) \ge 2$, choose distinct primes $p < q$ dividing $m$ and set $e = v_p(m) \ge 1$; then $p^{e+1} < p^e q \le m$, so $p^{e+1} \in [1, m]$ divides $m^{e+1}$ without dividing $m$, forcing $d(m) < r(m)$. In particular, if $\omega(m) = 1$ then $m \ge 2$ and $\rho(m) = 1 = \rho(1)$, so $m \notin \mathrm{A301893}$. Finally, every squarefree $m \ge 1$ is the product of its $\omega(m)$ distinct prime factors and therefore satisfies $d(m) = 2^{\omega(m)}$.
+\end{proof}
+
+Next, we establish the two-sided weighted lattice-simplex bounds on $\Psi_S(x)$ and deduce finiteness of every fixed-$\omega$ slice, infinitude of A301893, divergence of $\omega(m)$ along A301893, and super-polylogarithmic growth of $M(X)$.
+
+\begin{theorem}[{Lattice-simplex bounds, fixed-$\omega$ finiteness, and divergence of $\omega$; \leandecl{OeisA301893.lean\allowbreak\#L663}}]\label{the:2}
+The following statements hold.
+\begin{enumerate}
+\item For every finite set of primes $S$ and every integer $x \ge 1$,
+\begin{equation}\label{eq:9}
+\frac{(\log x)^{|S|}}{|S|! \prod_{p \in S} \log p}
+\le \Psi_S(x)
+\le \frac{\bigl(\log x + \sum_{p \in S} \log p\bigr)^{|S|}}{|S|! \prod_{p \in S} \log p}.
+\end{equation}
+\item For every $k \in \mathbb{N}$, the fixed-$\omega$ stratum $\{m \in \mathrm{A301893} : \omega(m) = k\}$ is finite.
+\item The set $\mathrm{A301893}$ is infinite, and for every $K \in \mathbb{N}$ there exists $M \in \mathbb{N}$ such that every $m \in \mathrm{A301893}$ with $m \ge M$ satisfies $\omega(m) \ge K$.
+\item For every $k \in \mathbb{N}$, $M(X) / (\log X)^k \to +\infty$ as $X \to \infty$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For statement 1, we induct on $k = |S|$. When $S = \emptyset$, $\Psi_{\emptyset}(x) = 1$ and both bounds equal $1$. For the inductive step, choose $p \in S$, set $S' = S \setminus \{p\}$ of cardinality $k - 1$, and apply \eqref{eq:8}: $\Psi_S(x) = \sum_{e=0}^{\lfloor (\log x)/\log p \rfloor} \Psi_{S'}(\lfloor x / p^e \rfloor)$. Substituting the inductive hypothesis on $S'$ and comparing the resulting Riemann sum $\sum_e (R - e \log p)^{k-1} \log p$ with the elementary one-dimensional integral $\int_0^R u^{k-1} \, du = R^k / k$ (from below using $R = \log x$ and from above using $R = \log x + \sum_{q \in S} \log q$) yields both inequalities in \eqref{eq:9} directly without multidimensional measure theory.
+
+We prove statement 4 next. Fix $k \in \mathbb{N}$. For all sufficiently large $X$, take $S = S_{k+2}$ and put $m = P_{k+2} \cdot 2^t \le X$ with $t = \lfloor \log_2(X / P_{k+2}) \rfloor$, so $m > X / 2$, $\mathrm{supp}(m) = S_{k+2}$, and $d(m) = 2^{k+1}(t + 2) \le C_k \log X$. By the lower bound in \eqref{eq:9},
+\begin{equation}\label{eq:10}
+\begin{aligned}
+M(X) \ge \rho(m) = \frac{\Psi_{S_{k+2}}(m)}{d(m)}
+&\ge \frac{(\log(X/2))^{k+2}}{(k + 2)! \, C_k (\log X) \prod_{j=1}^{k+2} \log p_j} \\
+&\ge c_k (\log X)^{k+1},
+\end{aligned}
+\end{equation}
+
+with $c_k > 0$, whence $M(X) / (\log X)^k \to +\infty$.
+
+For statement 2, fix $k \in \mathbb{N}$. Every $m \ge 2$ with $\omega(m) = k$ obeys $d(m) \ge 2^k$ and, by statement 4 of Theorem~1 and the upper bound in \eqref{eq:9},
+\[
+\rho(m) \le \frac{\Psi_{S_k}(m)}{2^k}
+\le \frac{(\log m + \log P_k)^k}{2^k \, k! \prod_{j=1}^{k} \log p_j}
+\le C'_k (\log m)^k.
+\]
+
+By statement 4, $M(m - 1) / (\log(m - 1))^k \to +\infty$ as $m \to \infty$, so $M(m - 1) > C'_k (\log m)^k \ge \rho(m)$ for all $m \ge M_k$, contradicting $m \in \mathrm{A301893}$. Thus $\{m \in \mathrm{A301893} : \omega(m) = k\} \subseteq [0, M_k)$ is finite.
+
+For statement 3, for any $K \in \mathbb{N}$ the finite union $\bigcup_{k < K} \{m \in \mathrm{A301893} : \omega(m) = k\}$ is bounded above by some $M - 1$, so every $m \in \mathrm{A301893}$ with $m \ge M$ has $\omega(m) \ge K$. Since $M(X) \to +\infty$ by statement 4, for any $N \ge 1$ there exists $X > N$ with $M(X) > M(N)$, and the least $m \in [1, X]$ attaining $M(X)$ lies in $(N, X]$ and satisfies $m \in \mathrm{A301893}$; thus A301893 is infinite.
+\end{proof}
+
+\section{Initial Classification and Unconditional Low-$\omega$ Resolution of Conjecture 1}
+
+We now verify the exact initial segment of A301893 and the initial primorials $P_0$ through $P_6$, resolve Conjecture~1 unconditionally for all $m$ with $\omega(m) \le 4$, and establish the uniform arbitrary-$\omega$ large-prime exclusion theorem.
+
+\begin{theorem}[{Exact classification on $[1, 210]$ and primorials $P_0, \ldots, P_6$; \leandecl{OeisA301893.lean\allowbreak\#L1412}}]\label{the:3}
+For every $m \le 210$, $m \in \mathrm{A301893}$ if and only if $m \in \mathrm{a301893UpTo210}$. Moreover, $P_0, P_2, P_3, P_4, P_5, P_6 \in \mathrm{A301893}$ while $P_1 \notin \mathrm{A301893}$, with exact regular counts $(r(P_0),\allowbreak r(P_1),\allowbreak r(P_2),\allowbreak r(P_3),\allowbreak r(P_4),\allowbreak r(P_5),\allowbreak r(P_6)) = (1,\allowbreak 2,\allowbreak 5,\allowbreak 18,\allowbreak 68,\allowbreak 283,\allowbreak 1161)$; the two nonsquarefree terms $18$ and $150$ have non-power-of-two divisor counts $d(18) = 6$ and $d(150) = 12$; and both $36330 = 2 \cdot 3 \cdot 5 \cdot 7 \cdot 173$ and $46410 = 2 \cdot 3 \cdot 5 \cdot 7 \cdot 13 \cdot 17$ satisfy $\rho(P_6) < \rho(36330)$ and $\rho(P_6) < \rho(46410)$.
+\end{theorem}
+
+\begin{proof}
+Using closed-form counting for two-prime supports together with the prime-deletion recurrence \eqref{eq:8}, we evaluate $r(P_i)$ for $0 \le i \le 6$ to $(1, 2, 5, 18, 68, 283, 1161)$, as well as $r(m)$ and $d(m)$ at every element of \leandecl{a301893UpTo210} (Table~\ref{tab:initial}, including $d(18) = 6$ and $d(150) = 12$) and at $36330$ ($r(36330) = 584$, $d(36330) = 32$, $\rho(36330) = 73/4 = 18.25 > 1161/64 = 18.140625 = \rho(P_6)$) and $46410$ ($r(46410) = 1257$, $d(46410) = 64$, $\rho(46410) = 1257/64 = 19.640625 > 1161/64 = \rho(P_6)$, the six-prime gap witness noted by Michael De Vlieger on A301893). On each open interval $(m_j, m_{j+1})$ between consecutive terms of \leandecl{a301893UpTo210}, every integer $m$ has $\omega(m) \le 3$ (since $P_4 = 210$) and is ruled out via prime compression $r(m) \le \Psi_{S_{\omega(m)}}(m)$ (Theorem~1(4)) combined with direct evaluation on the few supports whose compressed bound exceeds $\rho(m_j)$. Because $\rho(m_1) < \rho(m_2) < \ldots < \rho(m_{15})$ strictly increases, this establishes both the exact set $\mathrm{A301893} \cap [1, 210]$ and the memberships $P_0, P_2, P_3, P_4 \in \mathrm{A301893}$ and $P_1 = 2 \notin \mathrm{A301893}$.
+
+For $P_5 = 2310$ ($\rho(P_5) = 283/32 = 8.84375$), every $1 \le n < 2310$ satisfies $\omega(n) \le 4$: strata $\omega(n) \le 1$ give $\rho(n) = 1$; for $\omega(n) = 2$, $r(n) \le \Psi_{\{2, 3\}}(2309) = 50$ settles nonsquarefree $n$ immediately ($50/6 < 283/32$) and squarefree $n = q_1 q_2 < 2310$ obeys $r(n) \le \Psi_{\{2, q_2\}}(n) < 35$; for $\omega(n) = 3$, case separation by whether $n$ is squarefree ($d(n) = 8$, using \eqref{eq:8} on the largest prime $q_3 \ge 5$) or nonsquarefree ($d(n) \ge 12$, with $r(n) \le \Psi_{\{2, 3, q_3\}}(2309)$) yields $\rho(n) < 283/32$; and for $\omega(n) = 4$, nonsquarefree $n$ obeys $d(n) \ge 24$ and $\rho(n) \le \Psi_{\{2, 3, 5, 7\}}(2309)/24$ refined by support and divisor count to $\rho(n) < 283/32$, while squarefree $n = q_1 q_2 q_3 q_4 < 2310$ achieves at most $\rho(2190) = 130/16 = 8.125 < 283/32$. An analogous stratification over $\omega(n) \le 5$ for all $1 \le n < 30030 = P_6$ (bounding nonsquarefree $n$ via $d(n) \ge 3 \cdot 2^{\omega(n)-1}$ and prime compression to $S_{\omega(n)}$, and bounding squarefree $n$ with $\omega(n) = 5$ by peeling the largest prime $q_5 \ge 11$ via \eqref{eq:8}, where the strict maximum below $30030$ is $\rho(29190) = 550/32 = 17.1875 < 1161/64 = 18.140625$) certifies $P_6 \in \mathrm{A301893}$.
+\end{proof}
+
+To classify all nonsquarefree members of A301893 with $\omega(m) \le 4$ across all $m \in \mathbb{N}$ without upper bound, we combine prime compression $r(m) \le \Psi_{S_k}(m)$ and the nonsquarefree divisor lower bound $d(m) \ge 3 \cdot 2^{k-1}$ with the simplex upper bound \eqref{eq:9} in the asymptotic regime (dominated by a dyadic squarefree-core witness $n = P_{k+2} \cdot 2^t < m$ whose ratio grows with one higher power of $\log m$) and a finite ladder of explicit benchmark witnesses bridging down to $P_4 = 210$ and $P_6 = 30030$.
+
+\begin{theorem}[{Nonsquarefree classification for $\omega(m) \le 2$; \leandecl{OeisA301893.lean\allowbreak\#L2720}}]\label{the:4}
+For every nonsquarefree $m \in \mathbb{N}$ with $\omega(m) \le 2$, one has $m \in \mathrm{A301893}$ if and only if $m = 18$.
+\end{theorem}
+
+\begin{proof}
+By Theorem~3, $18 = 2 \cdot 3^2 \in \mathrm{A301893}$ is the unique nonsquarefree element of $\mathrm{A301893} \cap [1, 210]$ with $\omega(m) \le 2$ (and $m = 0$ is excluded since $0 \notin \mathrm{A301893}$). Every nonsquarefree $m \ge 1$ with $\omega(m) \le 1$ has $\omega(m) = 1$ and is excluded by Theorem~1(5). Now let $m > 210$ be nonsquarefree with $\omega(m) = 2$. Then $d(m) \ge 6$ and, by Theorem~1(4) and \eqref{eq:9},
+\[
+\rho(m) \le \frac{\Psi_{\{2, 3\}}(m)}{6} \le \frac{(\log m + \log 6)^2}{12 \log 2 \log 3}.
+\]
+
+For $m$ above an explicit dyadic threshold, placing $n = P_4 \cdot 2^t = 210 \cdot 2^t < m$ with $t = \lfloor \log_2((m - 1)/210) \rfloor$ yields $n \ge (m - 1)/2$, $d(n) = 8(t + 2)$, and $\rho(n) \ge (\log n)^4 / (192(t + 2) \prod_{j=1}^{4} \log p_j) > (\log m + \log 6)^2 / (12 \log 2 \log 3) \ge \rho(m)$ by \eqref{eq:9}. Below that threshold, the monotonically increasing step bounds $\rho(P_4) = 17/4$, $\rho(P_5) = 283/32$, and $\rho(P_6) = 1161/64$ (together with intermediate primorial-based records) strictly exceed $(\log m + \log 6)^2 / (12 \log 2 \log 3)$ (and exact $\Psi_{\{2, 3\}}(m)/6$ on $(210, 30030]$), showing $m \notin \mathrm{A301893}$.
+\end{proof}
+
+\begin{theorem}[{Nonsquarefree classification for $\omega(m) = 3$; \leandecl{OeisA301893.lean\allowbreak\#L2735}}]\label{the:5}
+For every nonsquarefree $m \in \mathbb{N}$ with $\omega(m) = 3$, one has $m \in \mathrm{A301893}$ if and only if $m = 150$.
+\end{theorem}
+
+\begin{proof}
+By Theorem~3, $150 = 2 \cdot 3 \cdot 5^2 \in \mathrm{A301893}$ is the unique nonsquarefree element of $\mathrm{A301893} \cap [1, 210]$ with $\omega(m) = 3$. For any nonsquarefree $m > 210$ with $\omega(m) = 3$, one has $d(m) \ge 12$ and, by Theorem~1(4) and \eqref{eq:9},
+\[
+\rho(m) \le \frac{\Psi_{\{2, 3, 5\}}(m)}{12} \le \frac{(\log m + \log 30)^3}{72 \log 2 \log 3 \log 5}.
+\]
+
+In the asymptotic range, the five-prime dyadic witness $n = P_5 \cdot 2^t = 2310 \cdot 2^t < m$ (or six-prime dyadic witness $P_6 \cdot 2^t < m$) has $d(n) = 16(t + 2)$ (respectively $32(t + 2)$) and lower bound $\rho(n) \ge c_5 (\log m)^4$ (respectively $c_6 (\log m)^5$) from \eqref{eq:9}, which strictly dominates the cubic upper bound on $\rho(m)$ for all $m$ above an explicit cutoff. On the remaining bounded interval $(210, M_3^*]$, a finite ladder of certified record benchmarks $1 \le w_j < m$ starting from $P_4 = 210$, $330$, $510$, $870$, $P_5 = 2310$, $P_6 = 30030$, and $P_7 = 510510$ (refined on $(210, 2310)$ by $d(m) \ge 16$ when $\mathrm{supp}(m) = \{2, 3, 5\}$ and $m > 210$, or third prime $q_3 \ge 7$ otherwise) proves $\rho(m) < \rho(w_j)$ in every subinterval, so $m \notin \mathrm{A301893}$.
+\end{proof}
+
+\begin{theorem}[{Complete nonsquarefree classification for $\omega(m) = 4$ and combined $\omega(m) \le 4$ theorem; \leandecl{OeisA301893.lean\allowbreak\#L2747}}]\label{the:6}
+No nonsquarefree integer $m \in \mathbb{N}$ with $\omega(m) = 4$ belongs to $\mathrm{A301893}$. Consequently, for every nonsquarefree $m \ge 1$ with $\omega(m) \le 4$, one has $m \in \mathrm{A301893}$ if and only if $m = 18$ or $m = 150$.
+\end{theorem}
+
+\begin{proof}
+Let $m \in \mathbb{N}$ be nonsquarefree with $\omega(m) = 4$. Then $m \ge 2^2 \cdot 3 \cdot 5 \cdot 7 = 420$, $d(m) \ge 24$, and by Theorem~1(4) and \eqref{eq:9},
+\[
+\rho(m) \le \frac{\Psi_{\{2, 3, 5, 7\}}(m)}{24} \le \frac{(\log m + \log 210)^4}{576 \log 2 \log 3 \log 5 \log 7}.
+\]
+
+In the asymptotic regime, choosing the higher-primorial dyadic witness $n = P_6 \cdot 2^t < m$ (with $t = \lfloor \log_2((m - 1)/P_6) \rfloor$, $n \ge (m - 1)/2$, and $d(n) = 32(t + 2)$) yields $\rho(n) \ge (\log n)^6 / (720 \cdot 32(t + 2) \prod_{j=1}^{6} \log p_j) \asymp (\log m)^5$, which strictly exceeds the quartic upper bound on $\rho(m)$ for all $m$ above an explicit cutoff $M_4^*$. Across $[420, M_4^*)$, comparing $\Psi_{\{2, 3, 5, 7\}}(m)/24$ (and its support/divisor refinement on small subintervals, beginning with $\Psi_{\{2, 3, 5, 7\}}(420)/24 = 96/24 = 4 < 17/4 = \rho(210)$, $\Psi_{\{2, 3, 5, 7\}}(630)/24 = 115/24 < 43/8 = \rho(510)$, and at $1050$, $\Psi_{\{2, 3, 5, 7\}}(1050)/24 = 145/24 < 101/16 = \rho(870)$) against the certified stepping witnesses constructed from $P_4, P_5, P_6, P_7, P_8, P_9$ establishes $\rho(m) < M(m - 1)$ in every case, so $m \notin \mathrm{A301893}$. Combining this with Theorems 4 and 5 across $\omega(m) \in \{0, 1, 2, 3, 4\}$ yields the equivalence $m \in \mathrm{A301893} \leftrightarrow m = 18 \lor m = 150$.
+\end{proof}
+
+Our seventh theorem operates at completely arbitrary $\omega(m)$ and produces, for every nonempty finite prime support $S$, a single threshold $Q_0$ uniform in both the $S$-supported cofactor $B$ and the exponent $a \ge 2$.
+
+\begin{theorem}[{Uniform arbitrary-$\omega$ large-prime nonsquarefree exclusion; \leandecl{OeisA301893.lean\allowbreak\#L2765}}]\label{the:7}
+Let $S$ be a nonempty finite set of primes. There exists $Q_0 \in \mathbb{N}$ such that:
+\begin{enumerate}
+\item For all integers $B \ge 1$ with $\mathrm{supp}(B) = S$, all primes $p \ge Q_0$, and all integers $a \ge 2$, one has $B p^a \notin \mathrm{A301893}$.
+\item For all nonsquarefree integers $B \ge 1$ with $\mathrm{supp}(B) = S$ and all primes $p \ge Q_0$, one has $B p \notin \mathrm{A301893}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Set $k = |S| \ge 1$, $P_S = \prod_{r \in S} r$, $L_S = \sum_{r \in S} \log r = \log P_S$, and $W_S = k! \prod_{r \in S} \log r > 0$, and require $Q_0 > \max S$ so that every prime $p \ge Q_0$ satisfies $p \notin S$ and $\gcd(p, B) = 1$ for every $B$ with $\mathrm{supp}(B) = S$.
+
+For statement 1, if $k = 1$ then $\omega(B p^a) = 2$ and $B p^a$ is nonsquarefree, so taking $Q_0 \ge 19$ gives $B p^a > 18$ and hence $B p^a \notin \mathrm{A301893}$ by Theorem~4. Suppose now $k \ge 2$, and consider any $B \ge 1$ with $\mathrm{supp}(B) = S$, any prime $p \ge Q_0$, and any $a \ge 2$. Put $M = B p^a$; for $p \ge Q_0$, replacing $p^a$ by a Bertrand prime $q \in (\lfloor (p^a - 1)/2 \rfloor, p^a - 1]$ (with $q > \max S$, so $q \nmid B$) gives $n = B q$ satisfying $M / 2 \le n < M$, $\mathrm{supp}(n) = S \cup \{q\}$, and $d(n) = 2 d(B)$, whereas $d(M) = (a + 1) d(B)$. Writing $R = \log B \ge 0$ and $U = a \log p$, the deletion recurrence \eqref{eq:8} and the two-sided simplex bound \eqref{eq:9} give
+\[
+r(B p^a) = \sum_{j=0}^{a} \Psi_S\bigl(\lfloor B p^a / p^{a-j} \rfloor\bigr) + \sum_{e > a} \Psi_S\bigl(\lfloor B / p^{e-a} \rfloor\bigr),
+\]
+
+where every term satisfies $\log(B p^{a-e}) = R + (a - e) \log p \ge 0$ (for $B p^{a-e} \ge 1$), so applying \eqref{eq:9} to each nonzero summand across all $0 \le e \le \lfloor (R + U)/\log p \rfloor$ and comparing the geometric-step Riemann sum with $\int_0^{R + U + L_S + \log p} u^k \, du / \log p$ yields
+\[
+r(B p^a) \le \frac{(R + U + L_S)^k}{W_S} \left(1 + \frac{R + U + L_S}{(k + 1) \log p}\right),
+\]
+
+while $r(B q) = \sum_{f \ge 0} \Psi_S(\lfloor B q / q^f \rfloor)$ preserves \emph{both} the $f = 0$ main term $\Psi_S(B q) \ge (R + U - \log 2)^k / W_S$ and (when $R$ is large compared to $U$) compares favorably against a prime-augmented witness $n' = B r_1 q'$ introducing an extra small prime $r_1 \notin S$: fix a prime $r_1 \notin S$ and choose $Q_0 > 4 r_1 + \max S$. When $R \le a \log p$ (small cofactor), $(R + j \log p)/(R + U)$ decays strictly enough across $j \le a$ that $(a + 1)^{-1} r(B p^a) < (1/2) \Psi_S(B q) \le (1/2) r(B q)$ for all $p \ge Q_0$; when $R > a \log p$ (arbitrarily large cofactor $B$), take a prime $q' \in (\lfloor (p^a - 1)/(2 r_1) \rfloor, (p^a - 1)/r_1]$ with $q' \notin S \cup \{r_1\}$ and set $n' = B r_1 q' < B p^a$ (with $n' \ge B p^a / 3$, $\mathrm{supp}(n') = S \cup \{r_1, q'\}$, and $d(n') = 4 d(B)$), where $\Psi_{S \cup \{r_1\}}(n') \ge (R + U - \log 3)^{k+1} / ((k + 1)(\log r_1) W_S)$ gains a full extra factor $(R + U)/((k + 1) \log r_1) \gg (R + U)/((k + 1) \log p)$, ensuring $\rho(B p^a) < \rho(n')$ uniformly for \emph{all} $R > a \log p$ and all $a \ge 2$ as soon as $\log Q_0 \ge C_S \log r_1$.
+
+For statement 2, let $B \ge 1$ be nonsquarefree with $\mathrm{supp}(B) = S$ (so $d(B) \ge (3/2) \cdot 2^k$) and let $p \ge Q_0$ be prime. By the same dichotomy between $R = \log B \le \log p$ and $R > \log p$: when $R \le \log p$, we replace $B$ by its squarefree radical $P_S$ and choose a Bertrand prime $q$ with $B p / 2 \le P_S q < B p$ ($d(P_S q) = 2^{k+1} \le (4/3) d(B p)$), where \eqref{eq:8} and \eqref{eq:9} give $r(B p) = \Psi_S(B p) + \Psi_S(B) < (4/3) \Psi_S(P_S q) \le (4/3) r(P_S q)$ (with ratio tending to $1$ if $R \ll \log p$ and at most $1 + 2^{-k} \le 5/4 < 4/3$ for $k \ge 2$, while $k = 1$ follows from Theorem~4 for $Q_0 \ge 19$); when $R > \log p$, fixing a prime $r_1 \notin S$ and choosing $n' = B r_1 q' < B p$ with $q'$ prime and $n' \ge B p / 3$ ($d(n') = 4 d(B) = 2 d(B p)$) gains a full factor $R / ((k + 1) \log r_1)$ in $\Psi_{S \cup \{r_1\}}(n')$ over $r(B p) \le 2 \Psi_S(B p) + O_S(R^{k+1}/\log p)$, giving $\rho(B p) < \rho(n')$ uniformly for all $p \ge Q_0$. Taking the maximum of the two thresholds yields $Q_0$ depending solely on $S$.
+\end{proof}
+
+\section{Elementary Chebyshev Bounds, Tilted Generating Functions, and the Primorial Saddle Point}
+
+We now develop the self-contained zero-PNT analytic engine behind the disproof of Conjecture~2.
+
+\subsection{Mod-$30$ Chebyshev sandwich and short-interval primes}
+
+\begin{theorem}[{Chebyshev prime sandwich and short-interval prime bound; \leandecl{OeisA301893.lean\allowbreak\#L3233}}]\label{the:8}
+Let $A_1 = (\log 2)/2 + (\log 3)/3 + (\log 5)/5 - (\log 30)/30$ be the Chebyshev constant. Then:
+\begin{enumerate}
+\item $9212/10000 < A_1$ and $(6/5) A_1 < 11056/10000$.
+\item For every integer $i \ge 1$, $\log P_i = \vartheta(p_i)$.
+\item There exists an absolute constant $C > 0$ such that for all real $x \ge 2$,
+\begin{equation}\label{eq:11}
+A_1 x - C \sqrt{x} (\log x)^2 \le \vartheta(x) \le \frac{6}{5} A_1 x + C (\log x)^2.
+\end{equation}
+\item For every real $\kappa \in (0, 5/6)$, there exists $X_0 \ge 2$ such that for all $x \ge X_0$,
+\begin{equation}\label{eq:12}
+\bigl|\{p \text{ prime} : \kappa x < p \le x\}\bigr|
+\ge \frac{A_1 - (6/5) A_1 \kappa}{2} \, \frac{x}{\log x}.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Statement 1 is certified directly by elementary rational bounds on $\log 2$, $\log 3$, and $\log 5$ obtained from repeated squaring of $1 + u \le e^u$ (giving $A_1 \approx 0.92129202 > 0.9212$ and $(6/5) A_1 \approx 1.10555043 < 1.1056$). Statement 2 follows from the strict monotonicity of \leandecl{Nat.nth Nat.Prime}, which identifies $S_i = \{p \le p_i : p \text{ prime}\}$, so $\log P_i = \sum_{p \in S_i} \log p = \vartheta(p_i)$.
+
+For statement 3, introduce the second Chebyshev function $\psi(x) = \sum_{p^k \le x} \log p = \sum_{m \ge 1} \vartheta(x^{1/m})$ and the factorial logarithm $T(n) = \log(n!) = \sum_{m \ge 1} \psi(n / m)$ (by Legendre's formula $v_p(n!) = \sum_{k \ge 1} \lfloor n / p^k \rfloor$). Following Chebyshev \cite{Chebyshev1852} (see Hardy and Wright \cite[Section~22.2]{HardyWright2008}), define for $x \ge 1$ the mod-$30$ alternating combination
+\[
+U(x) = T(\lfloor x \rfloor) - T(\lfloor x/2 \rfloor) - T(\lfloor x/3 \rfloor) - T(\lfloor x/5 \rfloor) + T(\lfloor x/30 \rfloor).
+\]
+
+On the one hand, the elementary Stirling estimate $n \log n - n \le T(n) \le n \log n - n + \log n + 1$ ($n \ge 1$) evaluates $U(x)$ up to $O(\log x)$: since $1 - 1/2 - 1/3 - 1/5 + 1/30 = 0$, both the $x \log x$ and $-x$ terms cancel identically, leaving
+\[
+|U(x) - A_1 x| \le C_1 (\log x + 1) \qquad (x \ge 2).
+\]
+
+On the other hand, expanding $U(x) = \sum_{m=1}^{\lfloor x \rfloor} c_m \psi(x / m)$ shows that $U(x) = \sum_{m=1}^{\lfloor x \rfloor} (w(m) - w(m - 1)) \psi(x / m)$ where $w(m) = \lfloor m \rfloor - \lfloor m/2 \rfloor - \lfloor m/3 \rfloor - \lfloor m/5 \rfloor + \lfloor m/30 \rfloor$ depends up to periodicity on $m \bmod 30$: explicitly, $w(m + 30) = w(m)$ and a direct check on $0 \le m \le 29$ shows $w(0) = 0$, $w(m) = 1$ for $1 \le m \le 5$, and $0 \le w(m) \le 1$ for all $m \ge 0$. Because $\psi(x / m)$ is nonincreasing in $m$, pairing consecutive $+1$ and $-1$ increments of $w(m)$ yields immediately
+\begin{equation}\label{eq:13}
+\psi(x) - \psi(x / 6) \le U(x) \le \psi(x) \qquad \text{for all } x \ge 1.
+\end{equation}
+
+The right-hand inequality gives $\psi(x) \ge A_1 x - C_1 (\log x + 1)$; iterating the left-hand inequality across $x / 6^r$ for $0 \le r \le \lfloor (\log x)/\log 6 \rfloor$ yields
+\[
+\psi(x) \le \sum_{r=0}^{\lfloor (\log x)/\log 6 \rfloor} U(x / 6^r)
+\le A_1 x \sum_{r=0}^{\infty} 6^{-r} + C_2 (\log x)^2
+= \frac{6}{5} A_1 x + C_2 (\log x)^2.
+\]
+
+Finally, $\vartheta(x) \le \psi(x)$ gives the upper bound in \eqref{eq:11}, while $\psi(x) - \vartheta(x) = \sum_{k=2}^{\lfloor \log_2 x \rfloor} \vartheta(x^{1/k}) \le (\log_2 x) \cdot \psi(\sqrt{x}) \le C_3 \sqrt{x} (\log x)^2$ converts $\psi(x) \ge A_1 x - C_1 (\log x + 1)$ into the lower bound in \eqref{eq:11}.
+
+For statement 4, let $\kappa \in (0, 5/6)$ and put $\eta = A_1 - (6/5) A_1 \kappa > 0$. Every prime $p \in (\kappa x, x]$ satisfies $\log p \le \log x$, so by \eqref{eq:11},
+\[
+\begin{aligned}
+(\log x) \bigl|\{p \text{ prime} : \kappa x < p \le x\}\bigr|
+&\ge \vartheta(x) - \vartheta(\kappa x) \\
+&\ge \eta x - C \bigl(\sqrt{x} (\log x)^2 + (\log x)^2\bigr)
+\ge \frac{\eta}{2} x
+\end{aligned}
+\]
+
+for all sufficiently large $x$, giving \eqref{eq:12}.
+\end{proof}
+
+\subsection{Rankin bound, tilted Chebyshev bound, and saddle-point convexity}
+
+The second pillar of our analytic argument gives matching two-sided bounds on $\Psi_S(x)$ for every finite nonempty set $S$ of primes in terms of the three elementary sums $\Phi_S(\alpha)$, $\mu_S(\alpha)$, and $V_S(\alpha)$ in \eqref{eq:2}, with zero complex analysis.
+
+\begin{theorem}[{Rankin bound, tilted Chebyshev lower bound, and saddle-point calculus; \leandecl{OeisA301893.lean\allowbreak\#L3618}}]\label{the:9}
+Let $S$ be a finite nonempty set of primes.
+\begin{enumerate}
+\item (Rankin upper bound.) For every integer $x \ge 1$ and every real $\alpha > 0$,
+\begin{equation}\label{eq:14}
+\Psi_S(x) \le \exp\bigl(\alpha \log x + \Phi_S(\alpha)\bigr).
+\end{equation}
+\item (Factorized tilted Chebyshev lower bound.) For every integer $x \ge 1$ and all reals $\alpha > 0$ and $\Delta > 0$ satisfying $\mu_S(\alpha) + \Delta \le \log x$ and $V_S(\alpha) \le \Delta^2 / 4$,
+\begin{equation}\label{eq:15}
+\Psi_S(x) \ge \frac{1}{2} \exp\bigl(\alpha (\mu_S(\alpha) - \Delta) + \Phi_S(\alpha)\bigr).
+\end{equation}
+\item (Unique saddle point.) For every real $L > 0$, there exists a unique $\beta > 0$ satisfying $\mu_S(\beta) = L$.
+\item (Antitonicity of variance and second-order Legendre bound.) The variance $V_S$ is strictly decreasing on $(0, \infty)$, and for all reals $0 < \alpha \le \beta$ (writing $T = \mu_S(\alpha) \ge \mu_S(\beta)$),
+\begin{equation}\label{eq:16}
+0 \le \bigl(\beta \mu_S(\alpha) + \Phi_S(\beta)\bigr) - \bigl(\alpha \mu_S(\alpha) + \Phi_S(\alpha)\bigr)
+\le \frac{(\mu_S(\alpha) - \mu_S(\beta))^2}{2 V_S(\beta)}.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Let $\mathcal{N}(S) = \{n \ge 1 : \mathrm{supp}(n) \subseteq S\}$ be the set of all $S$-smooth positive integers. By unique factorization over $S$ and convergence of the geometric series $\sum_{e=0}^{\infty} p^{-e \alpha} = (1 - p^{-\alpha})^{-1}$ for each $p \in S$ and $\alpha > 0$, one has the Euler-product identity
+\begin{equation}\label{eq:18}
+Z_S(\alpha) = \sum_{n \in \mathcal{N}(S)} n^{-\alpha}
+= \prod_{p \in S} \frac{1}{1 - p^{-\alpha}}
+= \exp\bigl(\Phi_S(\alpha)\bigr).
+\end{equation}
+
+Define the tilted probability weights $w_{\alpha}(n) = n^{-\alpha} / Z_S(\alpha) > 0$ on $\mathcal{N}(S)$, which satisfy $\sum_{n \in \mathcal{N}(S)} w_{\alpha}(n) = 1$ and factor as the product over $p \in S$ of independent geometric weights $w_{p, \alpha}(e_p) = (1 - p^{-\alpha}) p^{-e_p \alpha}$ on $e_p = v_p(n) \in \mathbb{N}$.
+
+For statement 1, every $n \in \mathcal{N}(S)$ with $n \le x$ satisfies $1 \le (x / n)^{\alpha}$, so $\Psi_S(x) \le x^{\alpha} Z_S(\alpha) = \exp(\alpha \log x + \Phi_S(\alpha))$.
+
+For statement~2, consider $Y(n) = \log n = \sum_{p \in S} e_p \log p$ under the law $w_{\alpha}$. A direct geometric-series computation yields mean $\mathbb{E}_{\alpha}[e_p] = (p^{\alpha} - 1)^{-1}$ and variance $\mathrm{Var}_{\alpha}(e_p) = p^{\alpha} (p^{\alpha} - 1)^{-2}$. By independence of the coordinates $(e_p)_{p \in S}$ under the product measure $w_{\alpha}$, linearity of expectation and additivity of variance yield
+\[
+\mathbb{E}_{\alpha}[\log n] = \mu_S(\alpha), \qquad
+\mathbb{E}_{\alpha}\bigl[(\log n - \mu_S(\alpha))^2\bigr] = V_S(\alpha).
+\]
+
+Let $\mathcal{W} = \{n \in \mathcal{N}(S) : |\log n - \mu_S(\alpha)| \le \Delta\}$. When $\mu_S(\alpha) + \Delta \le \log x$, every $n \in \mathcal{W}$ satisfies $\mu_S(\alpha) - \Delta \le \log n \le \mu_S(\alpha) + \Delta \le \log x$, so $n \le x$ and $n^{-\alpha} \le \exp(-\alpha (\mu_S(\alpha) - \Delta))$. Meanwhile, by Markov's inequality on $(\log n - \mu_S(\alpha))^2$,
+\[
+\sum_{n \notin \mathcal{W}} w_{\alpha}(n)
+\le \frac{V_S(\alpha)}{\Delta^2} \le \frac{1}{4} \le \frac{1}{2},
+\qquad \text{hence} \qquad
+\sum_{n \in \mathcal{W}} w_{\alpha}(n) \ge \frac{1}{2}.
+\]
+
+Multiplying by $Z_S(\alpha) = \exp(\Phi_S(\alpha))$ gives
+\[
+\begin{aligned}
+\frac{1}{2} \exp\bigl(\Phi_S(\alpha)\bigr)
+\le \sum_{n \in \mathcal{W}} n^{-\alpha}
+&\le |\mathcal{W}| \exp\bigl(-\alpha (\mu_S(\alpha) - \Delta)\bigr) \\
+&\le \Psi_S(x) \exp\bigl(-\alpha (\mu_S(\alpha) - \Delta)\bigr),
+\end{aligned}
+\]
+
+which rearranges to \eqref{eq:15}.
+
+For statement 3, each term $(\log p)/(p^{\alpha} - 1)$ ($p \in S$) is continuous and strictly decreasing on $(0, \infty)$, diverges to $+\infty$ as $\alpha \to 0^+$, and vanishes as $\alpha \to +\infty$; since $S$ is nonempty, the intermediate value theorem and strict monotonicity yield a unique $\beta > 0$ with $\mu_S(\beta) = L$.
+
+For statement 4, for each prime $p \in S$ ($p \ge 2$) the function $t \mapsto p^t / (p^t - 1)^2 = 1/(p^{t/2} - p^{-t/2})^2$ is strictly decreasing on $(0, \infty)$; since $S$ is nonempty and $(\log p)^2 > 0$, $V_S$ is strictly decreasing on $(0, \infty)$, so $V_S(\beta) \le V_S(t) \le V_S(\alpha)$ for every $t \in [\alpha, \beta]$. Set $T = \mu_S(\alpha)$ and define $g(t) = t T + \Phi_S(t)$ on $(0, \infty)$, which satisfies $g'(t) = T - \mu_S(t)$ and $g''(t) = V_S(t) > 0$. Because $g'(t) = \mu_S(\alpha) - \mu_S(t) \ge 0$ on $[\alpha, \beta]$, one has $g(\beta) - g(\alpha) = \int_{\alpha}^{\beta} g'(t) \, dt \ge 0$. Moreover, for each $t \in [\alpha, \beta]$, integrating $g''(s) \ge V_S(\beta)$ over $[t, \beta]$ yields $\mu_S(t) - \mu_S(\beta) \ge (\beta - t) V_S(\beta)$, so $g'(t) = (T - \mu_S(\beta)) - (\mu_S(t) - \mu_S(\beta)) \le (T - \mu_S(\beta)) - (\beta - t) V_S(\beta)$. Integrating over $t \in [\alpha, \beta]$ gives
+\[
+\begin{aligned}
+g(\beta) - g(\alpha) &\le (\beta - \alpha)(T - \mu_S(\beta)) - \frac{1}{2} (\beta - \alpha)^2 V_S(\beta) \\
+&\le \max_{u \in \mathbb{R}} \left(u (T - \mu_S(\beta)) - \frac{1}{2} u^2 V_S(\beta)\right)
+= \frac{(T - \mu_S(\beta))^2}{2 V_S(\beta)},
+\end{aligned}
+\]
+
+since the concave quadratic in $u$ attains its global maximum at $u = (T - \mu_S(\beta))/V_S(\beta)$. This proves \eqref{eq:16}.
+\end{proof}
+
+\subsection{Sharp zero-PNT asymptotics for the primorial saddle point}
+
+We now pinpoint $p_i^{\beta_i}$ at the unique solution $\beta_i > 0$ of $\mu_{S_i}(\beta_i) = \log P_i$, establishing the strict positive $(1/\log p_i)$-shift above $2$ using only Chebyshev's bounds \eqref{eq:11}.
+
+\begin{theorem}[{Zero-PNT primorial saddle-point shift; \leandecl{OeisA301893.lean\allowbreak\#L4076}}]\label{the:10}
+For each integer $i \ge 2$, the unique solution $\beta_i > 0$ of $\mu_{S_i}(\beta_i) = \log P_i$ satisfies $p_i^{\beta_i} > 2$. Moreover, there exists $I_0 \ge 2$ such that for all $i \ge I_0$,
+\begin{equation}\label{eq:19}
+2 + \frac{11/10}{\log p_i} \le p_i^{\beta_i} \le 2 + \frac{5/2}{\log p_i}.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Write $y = p_i$ ($i \ge 2$), so $p_1 = 2 < y$ and $\log P_i = \sum_{p \in S_i} \log p$. If $y^{\beta_i} \le 2$, then for every $p \in S_i$ one has $1 < p^{\beta_i} \le y^{\beta_i} \le 2$, with strict inequality $p_1^{\beta_i} < y^{\beta_i} \le 2$, so $1/(p^{\beta_i} - 1) \ge 1$ for all $p \in S_i$ and $1/(p_1^{\beta_i} - 1) > 1$; multiplying by $\log p > 0$ and summing gives $\mu_{S_i}(\beta_i) > \sum_{p \in S_i} \log p = \log P_i$, a contradiction. Thus $y^{\beta_i} > 2$ for every $i \ge 2$.
+
+For the quantitative bracket \eqref{eq:19}, reorganize the saddle-point identity $\mu_{S_i}(\beta_i) = \sum_{p \in S_i} \log p$ by subtracting $\sum_{p \in S_i} \log p$ from both sides:
+\begin{equation}\label{eq:20}
+\sum_{p \in S_i} \frac{2 - p^{\beta_i}}{p^{\beta_i} - 1} \, \log p = 0.
+\end{equation}
+
+Equivalently, setting $\delta = y^{\beta_i} - 2 > 0$ and splitting $S_i$ into the positive/interior bulk and the top primes where $p^{\beta_i} > 2$, write for any test parameter $\beta > 0$ with $y^{\beta} = 2 + c / \log y$ ($c \in \{11/10, 5/2\}$):
+\[
+D(\beta) = \mu_{S_i}(\beta) - \log P_i = \sum_{p \in S_i} \frac{2 - p^{\beta}}{p^{\beta} - 1} \, \log p.
+\]
+
+Since $\mu_{S_i}$ is strictly decreasing, proving $D(\beta_-) > 0$ at $y^{\beta_-} = 2 + (11/10)/\log y$ and $D(\beta_+) < 0$ at $y^{\beta_+} = 2 + (5/2)/\log y$ immediately implies $\beta_- < \beta_i < \beta_+$ and hence \eqref{eq:19}.
+
+Observe that for any $c \in [1, 3]$ and $y^{\beta} = 2 + c / \log y$, we have
+\[
+\beta = \frac{\log(2 + c / \log y)}{\log y} = \frac{\log 2}{\log y} + \frac{c}{2 (\log y)^2} + O\left(\frac{1}{(\log y)^3}\right),
+\]
+
+and for every prime $p \le y$, writing $p^{\beta} = y^{\beta} \exp(-\beta \log(y / p))$, the numerator behaves as
+\[
+2 - p^{\beta} = \bigl(2 (1 - (p/y)^{\beta})\bigr) - \frac{c}{\log y} (p/y)^{\beta}.
+\]
+
+Integrate $\sum_{p \le y} \log(y / p) \log p = \int_2^y \vartheta(t) \, dt / t$ against the explicit Chebyshev bracket $A_1 t - o(t) \le \vartheta(t) \le (6/5) A_1 t + o(t)$ of Theorem~8:
+\begin{enumerate}
+\item \emph{Lower bound $D(\beta_-) > 0$ at $c = 11/10$.} For every $p \in S_i$, $p^{\beta_-} = (2 + c/\log y)(p/y)^{\beta_-}$. Note that $2 - p^{\beta_-} = 2 (1 - (p/y)^{\beta_-}) - (c/\log y)(p/y)^{\beta_-}$. In the denominator, if $2 - p^{\beta_-} \ge 0$ then $p^{\beta_-} - 1 \le 1$, so $(2 - p^{\beta_-})/(p^{\beta_-} - 1) \ge 2 - p^{\beta_-}$; if $2 - p^{\beta_-} < 0$ then $p^{\beta_-} > 2$, so $p^{\beta_-} - 1 > 1$ and again $(2 - p^{\beta_-})/(p^{\beta_-} - 1) > 2 - p^{\beta_-}$. Therefore, for \emph{every} $p \in S_i$ without exception,
+\begin{equation}\label{eq:21}
+\frac{2 - p^{\beta_-}}{p^{\beta_-} - 1} \ge 2 - p^{\beta_-}
+\ge 2 \bigl(1 - (p/y)^{\beta_-}\bigr) - \frac{c}{\log y}.
+\end{equation}
+
+Multiplying by $\log p > 0$ and summing over $p \in S_i$ yields
+\[
+D(\beta_-) \ge 2 \sum_{p \le y} \bigl(1 - (p/y)^{\beta_-}\bigr) \log p - \frac{c}{\log y} \, \vartheta(y).
+\]
+
+Since $(p/y)^{\beta_-} \le 1$ and $1 - (p/y)^{\beta_-} = \beta_- \int_p^y (t/y)^{\beta_-} \, dt / t$ for every $p \le y$, Tonelli's exchange of sum and integral (formalized discretely by Abel summation over $n \in [2, \lfloor y \rfloor]$) gives
+\[
+\begin{aligned}
+2 \sum_{p \le y} \bigl(1 - (p/y)^{\beta_-}\bigr) \log p
+&= 2 \beta_- \int_2^y \vartheta(t) (t/y)^{\beta_-} \, \frac{dt}{t} \\
+&\ge (2 A_1 - o(1)) \beta_- \int_2^y \left(\frac{t}{y}\right)^{\beta_-} dt
+= \frac{2 A_1 - o(1)}{1 + \beta_-} \, \beta_- y.
+\end{aligned}
+\]
+
+Since $\beta_- = (\log 2 + o(1))/\log y$ and $\vartheta(y) \le ((6/5) A_1 + o(1)) y$, we obtain
+\[
+\frac{\log y}{y} \, D(\beta_-)
+\ge 2 A_1 \log 2 - \frac{6}{5} A_1 c - o(1)
+= A_1 \left(2 \log 2 - \frac{6}{5} \cdot \frac{11}{10}\right) - o(1).
+\]
+
+Because $2 \log 2 > 1.3862 > 1.32 = 33/25$, the coefficient $2 \log 2 - 33/25 > 0.0662 > 0$ is strictly positive. Hence $D(\beta_-) > 0$ for all sufficiently large $i$, proving $y^{\beta_i} \ge 2 + (11/10)/\log y$. (Under the Prime Number Theorem $A_1 \leftrightarrow 1$, the exact limiting constant is $c_* = 2 \log 2 \approx 1.38629$, so our zero-PNT lower bound $11/10 = 1.10$ lies within $21\%$ of the sharp PNT limit.)
+\item \emph{Upper bound $D(\beta_+) < 0$ at $c = 5/2$.} Partition $S_i$ at $\sqrt{y}$ and $y / (\log y)^2$. Each prime $p \le \sqrt{y}$ satisfies $(2 - p^{\beta_+})/(p^{\beta_+} - 1) \cdot \log p \le 2 / \beta_+ = O(\log y)$, so the range $p \le \sqrt{y}$ contributes $O(\sqrt{y} \log y) = o(y / \log y)$. For $p \in (\sqrt{y}, y / (\log y)^2)$, one has $p^{\beta_+} \ge y^{\beta_+ / 2} = \sqrt{2} + o(1)$, so $(2 - p^{\beta_+})/(p^{\beta_+} - 1)$ is bounded while $\vartheta(y / (\log y)^2) = O(y / (\log y)^2)$, contributing $O(y / (\log y)^2) = o(y / \log y)$. On the main range $p \in [y / (\log y)^2, y]$, the logarithmic gap $u = \beta_+ \log(y / p) = O((\log \log y)/\log y) = o(1)$ vanishes uniformly, so $p^{\beta_+} = (2 + c / \log y) e^{-u} = 2 + o(1)$ and $p^{\beta_+} - 1 = 1 + o(1)$ uniformly across the interval (both where $2 - p^{\beta_+} > 0$ and where $2 - p^{\beta_+} \le 0$). Combining this with $\sum_{p < y / (\log y)^2} (1 - (p/y)^{\beta_+}) \log p = O(y / (\log y)^2) = o(y / \log y)$ yields
+\[
+D(\beta_+) \le (2 + o(1)) \sum_{p \le y} \bigl(1 - (p/y)^{\beta_+}\bigr) \log p - \frac{c - o(1)}{\log y} \, \vartheta(y).
+\]
+
+By Abel summation against $\vartheta(t) \le ((6/5) A_1 + o(1)) t$ and the lower bound $\vartheta(y) \ge (A_1 - o(1)) y$, we find
+\[
+\frac{\log y}{y} \, D(\beta_+)
+\le 2 \cdot \frac{6}{5} A_1 \log 2 - A_1 c + o(1)
+= A_1 \left(\frac{12}{5} \log 2 - \frac{5}{2}\right) + o(1).
+\]
+
+Since $(12/5) \log 2 < (12/5) \cdot 0.70 = 1.68 < 2.50 = 5/2$, the coefficient is strictly negative ($\le -0.82 A_1 < -0.75$), so $D(\beta_+) < 0$ for all sufficiently large $i$, proving $y^{\beta_i} \le 2 + (5/2)/\log y$.
+\end{enumerate}
+\end{proof}
+
+\section{Unconditional Disproof of Conjecture 2 and Sharp Two-Sided Primorial Deficit}
+
+We now assemble Theorems 8, 9, and 10 to construct explicit prime-truncated squarefree witnesses beating $P_i$ for every sufficiently large $i$, deduce the unconditional disproof of Conjecture~2, and establish the matching upper bound showing that the logarithmic primorial deficit has exact order $\Theta(i / (\log i)^2) = \Theta(p_i / (\log p_i)^3)$.
+
+\subsection{Prime-truncation witnesses and stretched-exponential gain}
+
+\begin{lemma}[{Prime-index, variance, and Bertrand estimates}]\label{lem:1}
+For all sufficiently large $i$, write $y = p_i$ and let $\beta_i > 0$ satisfy $\mu_{S_i}(\beta_i) = \log P_i$.
+\begin{enumerate}
+\item (Chebyshev prime-index equivalence.) One has $(1/2) y / \log y \le i \le 3 y / \log y$ and $(1/2) \log y \le \log i \le \log y$, hence $(1/2) y / (\log y)^3 \le i / (\log i)^2 \le 12 y / (\log y)^3$.
+\item (Two-sided tilted variance.) For every finite set $S$ of primes contained in $[2, y]$ and every $\alpha > 0$ with $3/2 \le y^{\alpha} \le 4$ (when $y \ge 16$ and $\vartheta(y) \le 2 y$), one has $V_S(\alpha) \le 100 y \log y$. Conversely, for every $s \le i$ such that $p_s > (39/50) y$ and $y^{\beta_i} \le 3$, one has $V_{S_s}(\beta_i) \ge (1/20) y \log y$.
+\item (Dyadic Bertrand witness.) For any finite set of primes $S \subseteq [2, y_0]$ ($y_0 \ge 2$) and any integer $M \ge (2 y_0 + 5) \prod_{p \in S} p$, there exists a prime $q > y_0$ such that $m = q \prod_{p \in S} p$ is squarefree with $\omega(m) = |S| + 1$, $d(m) = 2^{|S| + 1}$, $M / 2 \le m < M$, and $r(m) \ge \Psi_S(m)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For part 1, $\vartheta(y) \le i \log y$ and $\vartheta(y) \ge (92/100) y$ give $i \ge (1/2) y / \log y$; splitting $S_i$ at $\sqrt{y}$ gives $|S_i \cap [1, \sqrt{y}]| \le \sqrt{y} + 1$ and $|S_i \cap (\sqrt{y}, y]| \le 2 \vartheta(y)/\log y \le (222/100) y / \log y$, so $i \le 3 y / \log y$; taking logarithms yields $(1/2) \log y \le \log i \le \log y$ and the two-sided quotient comparison.
+
+For part 2, $3/2 \le y^{\alpha} \le 4$ forces $(1/3)/\log y \le \alpha \le 2/\log y$. On $p \le \sqrt{y}$, $p^{\alpha} - 1 \ge \alpha \log p$ and $p^{\alpha} \le 2$, so $p^{\alpha} (\log p)^2 / (p^{\alpha} - 1)^2 \le 2 / \alpha^2 \le 18 (\log y)^2$, summing over at most $\sqrt{y} + 1$ primes to $O(\sqrt{y} (\log y)^2)$. On $p \in (\sqrt{y}, y]$, $p^{\alpha} \ge (3/2)^{1/2} > 6/5$, so $p^{\alpha}/(p^{\alpha} - 1)^2 \le 30$, and multiplying by $(\log p)^2 \le (\log y) \log p$ sums to at most $30 (\log y) \vartheta(y) \le 60 y \log y$, giving $V_S(\alpha) \le 100 y \log y$. Conversely, when $p_s > (39/50) y$, the prime window $W = \{p \in S_s : y / 2 < p \le (39/50) y\}$ satisfies $\sum_{p \in W} \log p = \vartheta((39/50) y) - \vartheta(y / 2) \ge ((92/100)(39/50) - (111/100)/2) y = (1626/10000) y \ge (16/100) y$, while each $p \in W$ has $1 < p^{\beta_i} \le 3$ (giving $p^{\beta_i}/(p^{\beta_i} - 1)^2 \ge 3/4$) and $\log p \ge (1/2) \log y$, so $V_{S_s}(\beta_i) \ge (3/8)(\log y)(16/100) y = (3/50) y \log y \ge (1/20) y \log y$.
+
+For part 3, put $P = \prod_{p \in S} p \ge 1$, $B = \lfloor (M - 1)/P \rfloor \ge 2 y_0 + 4$, and $n = \lfloor B / 2 \rfloor \ge y_0 + 2 \ge 4$. By Bertrand's postulate (\leandecl{Nat.exists\_\allowbreak prime\_\allowbreak lt\_\allowbreak and\_\allowbreak le\_\allowbreak two\_\allowbreak mul}, Erd\H{o}s \cite{Erdos1932}), there exists a prime $q$ with $n < q \le 2 n \le B$. Then $q > y_0$, so $q \notin S$ and $\gcd(q, P) = 1$; thus $m = P q$ is squarefree with $\mathrm{supp}(m) = S \cup \{q\}$, $\omega(m) = |S| + 1$, and $d(m) = 2^{|S| + 1}$. Moreover $P q \le P B \le M - 1 < M$, while $2 q \ge 2 (n + 1) \ge B + 1 > (M - 1)/P$, so $2 P q \ge M$. Finally $r(m) = \Psi_{S \cup \{q\}}(m) \ge \Psi_S(m)$ by inclusion $S \subseteq S \cup \{q\}$.
+\end{proof}
+
+\begin{theorem}[{Stretched-exponential primorial deficit and non-membership; \leandecl{OeisA301893.lean\allowbreak\#L6213}}]\label{the:11}
+There exist an absolute constant $c > 0$ and an index $I_0 \ge 3$ such that for every integer $i \ge I_0$:
+\begin{enumerate}
+\item There exist integers $2 \le k < i$ and a prime $q > p_{i-k}$ such that $m = P_{i-k} q$ is squarefree with $\omega(m) = i - k + 1$, $P_i \le 2 m$, $m < P_i$, and
+\begin{equation}\label{eq:22}
+\rho(m) \ge \exp\left(\frac{c \, i}{(\log i)^2}\right) \rho(P_i), \qquad
+\rho(m) \ge \exp\left(\frac{c \, p_i}{(\log p_i)^3}\right) \rho(P_i).
+\end{equation}
+\item $P_i \notin \mathrm{A301893}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Let $i$ be sufficiently large, set $y = p_i$, and let $\beta = \beta_i > 0$ be the unique solution of $\mu_{S_i}(\beta) = \log P_i$. By the Rankin bound \eqref{eq:14} and $d(P_i) = 2^i$,
+\begin{equation}\label{eq:23}
+\log \rho(P_i) \le \beta \log P_i + \Phi_{S_i}(\beta) - i \log 2.
+\end{equation}
+
+By Theorem~10, $2 + (11/10)/\log y \le y^{\beta} \le 2 + (5/2)/\log y$, and in particular $y^{\beta} \le 21/10$ and $\beta \le (3/4)/\log y$. Choose the truncation count
+\[
+k = \left\lfloor \frac{1}{200} \, \frac{y}{(\log y)^2} \right\rfloor,
+\]
+
+so $(15/3200) y / (\log y)^2 \le k \le (1/200) y / (\log y)^2$ and $k \ge 2$. Apply statement 4 of Theorem~8 with $\kappa = 39/50 < 5/6$: since $(A_1 - (6/5) A_1 (39/50))/2 = (8/250) A_1 > 0.0294 > 1/40$, the tail prime set $W_{\mathrm{tail}} = \{p \text{ prime} : (39/50) y < p \le y\} \subseteq S_i$ has cardinality $|W_{\mathrm{tail}}| \ge (1/40) y / \log y \ge k + 2$. Put $s = i - k \ge 2$ and let $T = S_i \setminus S_s = \{p_{s+1}, \ldots, p_i\}$ be the $k$ removed primes. Because $|T| = k < |W_{\mathrm{tail}}|$, we have $p_s > (39/50) y$, and every $p \in T$ satisfies $(39/50) y < p \le y$.
+
+We record three tight estimates on the removed block $T$:
+\begin{itemize}
+\item \emph{Marginal Euler-product gain.} Since $\log(50/39) \le 1/4$ and $\beta \le (3/4)/\log y$, every $p \in T$ satisfies $(p/y)^{\beta} \ge (39/50)^{\beta} \ge 1 - (3/16)/\log y$, hence
+\[
+p^{\beta} = y^{\beta} (p/y)^{\beta}
+\ge \left(2 + \frac{11/10}{\log y}\right)\left(1 - \frac{3/16}{\log y}\right)
+\ge 2 + \frac{7/10}{\log y}
+\]
+
+and $p^{\beta} \le 3$. Thus $2 (1 - p^{-\beta}) = 1 + (p^{\beta} - 2)/p^{\beta} \ge 1 + (1/5)/\log y$, so $\log(1 - p^{-\beta}) + \log 2 = \log(2(1 - p^{-\beta})) \ge (2/15)/\log y$. Summing over $|T| = k \ge (15/3200) y / (\log y)^2$ yields
+\begin{equation}\label{eq:24}
+\begin{aligned}
+\bigl(\Phi_{S_s}(\beta) - s \log 2\bigr) - \bigl(\Phi_{S_i}(\beta) - i \log 2\bigr)
+&= \sum_{p \in T} \bigl(\log(1 - p^{-\beta}) + \log 2\bigr) \\
+&\ge \frac{1}{1600} \, \frac{y}{(\log y)^3}.
+\end{aligned}
+\end{equation}
+\item \emph{Removed tilted mean.} For every $p \in T$, $p^{\beta} - 1 \ge 1$ and $\log p \le \log y$, giving $\mu_T(\beta) \le k \log y \le (1/200) y / \log y$; similarly $p^{\beta} - 1 \le 2$ and $\log p \ge (1/2) \log y$, giving $\mu_T(\beta) \ge (k/4) \log y \ge (1/1000) y / \log y$.
+\item \emph{Bertrand witness.} Since $\prod_{p \in T} p = P_i / P_s$ has $\log(P_i / P_s) \ge k \log(y / 2) \ge (1/500) y / \log y > \log(2 p_s + 5)$, Lemma~1(3) applied to $S_s$ and $M = P_i$ supplies a prime $q > p_s$ such that $m = P_s q$ is squarefree with $\omega(m) = s + 1 = i - k + 1$, $d(m) = 2^{s+1}$, $P_i \le 2 m$, $m < P_i$, and $r(m) \ge \Psi_{S_s}(m)$.
+\end{itemize}
+
+Now set $\Delta = 20 \sqrt{y \log y}$ and $T_0 = \log m - \Delta > 0$. By $\log P_i - \log 2 \le \log m \le \log P_i$ and $\mu_{S_s}(\beta) = \log P_i - \mu_T(\beta)$, we have
+\[
+0 < T_0 - \mu_{S_s}(\beta) = \mu_T(\beta) - (\log P_i - \log m) - \Delta \le \mu_T(\beta) \le \frac{1}{200} \, \frac{y}{\log y}.
+\]
+
+Let $\alpha > 0$ be the unique solution of $\mu_{S_s}(\alpha) = T_0$ (Theorem~9(3)); since $T_0 > \mu_{S_s}(\beta)$, we have $\alpha \le \beta$. By Theorem~9(4) and Lemma~1(2) ($V_{S_s}(\beta) \ge (1/20) y \log y$), the second-order saddle-point shift cost satisfies
+\begin{equation}\label{eq:25}
+\begin{aligned}
+\bigl(\beta T_0 + \Phi_{S_s}(\beta)\bigr) - \bigl(\alpha T_0 + \Phi_{S_s}(\alpha)\bigr)
+&\le \frac{(T_0 - \mu_{S_s}(\beta))^2}{2 V_{S_s}(\beta)} \\
+&\le \frac{((1/200) y / \log y)^2}{2 \cdot (1/20) y \log y}
+= \frac{1}{4000} \, \frac{y}{(\log y)^3}.
+\end{aligned}
+\end{equation}
+
+Moreover, $(\beta - \alpha) V_{S_s}(\beta) \le T_0 - \mu_{S_s}(\beta)$ yields $\beta - \alpha \le (1/10) / (\log y)^2$, so $3/2 \le y^{\alpha} \le y^{\beta} \le 4$; by Lemma~1(2), $V_{S_s}(\alpha) \le 100 y \log y = \Delta^2 / 4$. Applying the tilted Chebyshev lower bound \eqref{eq:15} to $S_s$ at $(m, \alpha, \Delta)$ gives
+\[
+\log r(m) \ge \log \Psi_{S_s}(m) \ge \alpha T_0 + \Phi_{S_s}(\alpha) - \alpha \Delta - \log 2.
+\]
+
+Subtracting $\log d(m) = (s + 1) \log 2$ and substituting \eqref{eq:25}, $T_0 \ge \log P_i - \Delta - \log 2$, and \eqref{eq:24}, we obtain
+\[
+\begin{aligned}
+&\log \rho(m) - \bigl(\beta \log P_i + \Phi_{S_i}(\beta) - i \log 2\bigr) \\
+&\qquad \ge \left(\frac{1}{1600} - \frac{1}{4000}\right) \frac{y}{(\log y)^3} - (\alpha + \beta) \Delta - (2 + \beta) \log 2.
+\end{aligned}
+\]
+
+Because $1/1600 - 1/4000 = 3/8000 > 1/4000$ while $(\alpha + \beta) \Delta + (2 + \beta) \log 2 = O(\sqrt{y / \log y}) = o(y / (\log y)^3)$, the right-hand side is at least $(1/4000) y / (\log y)^3$ for all $i \ge I_0$. Combining with \eqref{eq:23} and Lemma~1(1) ($i / (\log i)^2 \le 12 y / (\log y)^3$) establishes both inequalities in \eqref{eq:22} with $c = 1/50000$. Since $1 \le m < P_i$ and $\rho(m) > \rho(P_i)$, statement 1 of Theorem~1 gives $P_i \notin \mathrm{A301893}$.
+\end{proof}
+
+\subsection{Matching upper bound on the primorial deficit and unconditional disproof}
+
+To prove that the order $\Theta(i / (\log i)^2)$ in Theorem~11 cannot be improved by \emph{any} integer $n \le P_i$ (squarefree or nonsquarefree, with any prime support whatsoever), we combine a universal cutoff Rankin inequality with a tilted Chebyshev lower bound for $\rho(P_i)$ itself.
+
+\begin{lemma}[{Universal cutoff Rankin bound and Euler-product excess}]\label{lem:2}
+For every real $z \ge 2$ and every integer $m \ge 1$, put $\gamma = (\log 2)/\log z$. Then
+\begin{equation}\label{eq:26}
+\log \rho(m) \le \gamma \log m + \sum_{p \le z} \bigl(-\log(1 - p^{-\gamma}) - \log 2\bigr) - \log\left(\frac{d(m)}{2^{\omega(m)}}\right),
+\end{equation}
+
+where the sum runs over primes $p \le z$ and has strictly nonnegative summands. Furthermore, if $\vartheta(t) \le K t$ for all $t \ge 2$ ($K \ge 2$), then for every $z \ge 100$,
+\begin{equation}\label{eq:27}
+\sum_{p \le z} \bigl(-\log(1 - p^{-\gamma}) - \log 2\bigr) \le \frac{64 K z}{(\log z)^2}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Every prime $p \le z$ obeys $p^{\gamma} \le z^{\gamma} = 2$, hence $-\log(1 - p^{-\gamma}) - \log 2 \ge 0$, while every prime $p > z$ obeys $p^{\gamma} > 2$, hence $-\log(1 - p^{-\gamma}) - \log 2 < 0$. Applying \eqref{eq:14} to $S = \mathrm{supp}(m)$ at $\alpha = \gamma$ (when $m > 1$; the case $m = 1$ is immediate), subtracting $\log d(m) = \omega(m) \log 2 + \log(d(m)/2^{\omega(m)})$, dropping all primes $p \in \mathrm{supp}(m)$ with $p > z$, and extending the remaining nonnegative sum to all primes $p \le z$ proves \eqref{eq:26}. For \eqref{eq:27}, split $\{p \le z\}$ at $\sqrt{z}$: each prime $p \le \sqrt{z}$ has $1 - p^{-\gamma} \ge (\gamma \log 2)/2 \ge z^{-2}$, contributing $O(\sqrt{z} \log z) \le 32 K z / (\log z)^2$; each prime $p \in (\sqrt{z}, z]$ has $p^{\gamma} \ge \sqrt{2}$, $2(1 - p^{-\gamma}) = 1 - (2 - p^{\gamma})/p^{\gamma} \ge 1 - 2 \gamma \log(z / p)$, and $\log p \ge (1/2) \log z$, so $-\log(2(1 - p^{-\gamma})) \le 4 \gamma \log(z / p) \le (16 \gamma / \log z) \log(z / p) \log p$. By discrete Abel summation, $\sum_{p \le z} \log(z / p) \log p \le 2 K z$, and multiplying by $16 \gamma / \log z \le 16 / (\log z)^2$ gives $\le 32 K z / (\log z)^2$, yielding \eqref{eq:27}.
+\end{proof}
+
+\begin{theorem}[{Matching upper bound, divergence of deficit ratio, and finiteness of primorial records; \leandecl{OeisA301893.lean\allowbreak\#L6830}}]\label{the:12}
+There exist absolute constants $0 < c \le C$ and an index $I_0 \ge 3$ such that \eqref{eq:4} holds for every $i \ge I_0$. Moreover, $M(P_i - 1)/\rho(P_i) \to +\infty$ as $i \to \infty$, and the set $\{i \in \mathbb{N} : P_i \in \mathrm{A301893}\}$ is finite.
+\end{theorem}
+
+\begin{proof}
+The lower bound in \eqref{eq:4} is immediate from Theorem~11, since the witness $m = P_{i-k} q$ satisfies $1 \le m \le P_i - 1$ and therefore $\rho(m) \le M(P_i - 1)$. For the upper bound, let $y = p_i$ and $\gamma = (\log 2)/\log y$. Since $\{p \le y : p \text{ prime}\} = S_i$ and $d(n) \ge 2^{\omega(n)}$ for every $n \ge 1$, applying \eqref{eq:26} at $z = y$ to every $1 \le n \le P_i$ gives
+\begin{equation}\label{eq:28}
+\log M(P_i) \le \gamma \log P_i + \Phi_{S_i}(\gamma) - i \log 2.
+\end{equation}
+
+On the other hand, applying the tilted Chebyshev lower bound \eqref{eq:15} to $S_i$ at $x = P_i$, $\Delta = 20 \sqrt{y \log y}$, and the unique $\alpha > 0$ solving $\mu_{S_i}(\alpha) = \log P_i - \Delta$ (where $\alpha \ge \beta_i$, $3/2 \le y^{\alpha} \le 5/2$, so $V_{S_i}(\alpha) \le 100 y \log y = \Delta^2 / 4$, and convexity gives $\alpha (\log P_i - \Delta) + \Phi_{S_i}(\alpha) \ge \beta_i (\log P_i - \Delta) + \Phi_{S_i}(\beta_i)$) yields
+\begin{equation}\label{eq:29}
+\log \rho(P_i) \ge \beta_i \log P_i + \Phi_{S_i}(\beta_i) - i \log 2 - 45 \sqrt{y / \log y}.
+\end{equation}
+
+Subtracting \eqref{eq:29} from \eqref{eq:28} and using convexity of $t \mapsto t \log P_i + \Phi_{S_i}(t)$ between $\gamma$ and $\beta_i > \gamma$ yields
+\[
+\log\left(\frac{M(P_i)}{\rho(P_i)}\right)
+\le (\beta_i - \gamma)\bigl(\mu_{S_i}(\gamma) - \log P_i\bigr) + 45 \sqrt{y / \log y}.
+\]
+
+By Theorem~10, $\beta_i - \gamma = \log(y^{\beta_i}/2)/\log y \le (5/4)/(\log y)^2$, while $\mu_{S_i}(\gamma) - \log P_i = \sum_{p \le y} \frac{2 - p^{\gamma}}{p^{\gamma} - 1} \log p \le 100 K y / \log y$ by splitting at $\sqrt{y}$ and applying discrete Abel summation to $\sum_{p \le y} \log(y / p) \log p \le 2 K y$. Thus $\log(M(P_i)/\rho(P_i)) \le 250 K y / (\log y)^3 \le 500 K i / (\log i)^2$ by Lemma~1(1), proving \eqref{eq:4}. Since $i / (\log i)^2 \to +\infty$, it follows that $M(P_i - 1)/\rho(P_i) \to +\infty$; and for every $i \ge I_0$, Theorem~11 gives $P_i \notin \mathrm{A301893}$, so $\{i \in \mathbb{N} : P_i \in \mathrm{A301893}\} \subseteq \{0, 1, \ldots, I_0 - 1\}$ is finite.
+\end{proof}
+
+Before stating the closing disproof theorem (Theorem~15), we complete Sections 6 and 7 following the declaration order of \leandecl{OeisA301893.lean}.
+
+\section{Zero-PNT Global Record Envelope and A363061 Asymptotics}
+
+\begin{theorem}[{Exact global A301893 envelope and primorial regular-count asymptotics; \leandecl{OeisA301893.lean\allowbreak\#L7579}}]\label{the:13}
+The following asymptotic formulas hold without assuming the Prime Number Theorem.
+\begin{enumerate}
+\item There exists an absolute constant $C > 0$ such that \eqref{eq:5} holds for every integer $X \ge 16$.
+\item As $X \to \infty$, $\log M(X) / ((\log X)/\log \log X) \to \log 2$.
+\item As $i \to \infty$, $\log \rho(P_i) / ((\log P_i)/\log \log P_i) \to \log 2$.
+\item There exists an absolute constant $C' > 0$ such that \eqref{eq:6} holds for every integer $i \ge 3$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+First consider the primorial ratio $\log \rho(P_i) = \log r(P_i) - i \log 2$ for large $i$, with $y = p_i$. By \eqref{eq:26} and \eqref{eq:27} at $z = y$, $\log \rho(P_i) \le (\log 2 / \log y) \log P_i + 64 K y / (\log y)^2$; since $\log P_i = \vartheta(y) \ge (1/2) y$, dividing by $(\log P_i)/\log y$ gives an upper error $\le 128 K / \log y$. In the reverse direction, by \eqref{eq:29} and $\beta_i > (\log 2)/\log y$, it suffices to lower-bound $\Phi_{S_i}(\beta_i) - i \log 2 = \sum_{p \in S_i} (-\log(2(1 - p^{-\beta_i})))$: every $p \in S_i$ has $p^{\beta_i} \le y^{\beta_i} \le 2 + (5/2)/\log y$, so $2(1 - p^{-\beta_i}) \le 1 + (5/4)/\log y$ and $-\log(2(1 - p^{-\beta_i})) \ge -(5/4)/\log y$; summing over $i \le 3 y / \log y$ primes gives $\Phi_{S_i}(\beta_i) - i \log 2 \ge -4 y / (\log y)^2$, and dividing by $(\log P_i)/\log y$ yields $|\log \rho(P_i)/((\log P_i)/\log y) - \log 2| \le C_1 / \log y$ for all $i \ge I_0$. Taking the maximum with the finite set $3 \le i \le I_0$ gives \eqref{eq:6} (statement 4). Moreover $(1/2) y \le \log P_i \le 2 y$ gives $|\log \log P_i - \log y| \le 1$, so $(\log \log P_i)/\log y \to 1$, implying statement 3.
+
+Next, for all sufficiently large $X$, put $L = \log X$. Applying \eqref{eq:26} and \eqref{eq:27} at $z = L$ to every $1 \le m \le X$ gives $\log M(X) \le (\log 2) L / \log L + 64 K L / (\log L)^2$. For the matching lower bound, let $i$ be the largest integer with $P_i \le X$, so $P_i \le X < P_{i+1} = P_i p_{i+1}$. By Bertrand's postulate, $p_{i+1} \le 2 p_i$, so writing $y = p_i$ gives $\log P_i \le L \le \log P_i + \log(2 y)$, $L / (2 K) \le y \le 2 L$, $(1/2) \log L \le \log y \le \log L + \log 2$, and $\log P_i \ge L - 2 \log L$. Substituting into $\log M(X) \ge \log \rho(P_i) \ge (\log 2 - C_1 / \log y)(\log P_i)/\log y$ gives $\log M(X) \ge (\log 2 - (64 K + 4 C_1 + 16)/\log L) L / \log L$. Extending from $X \ge X_0$ to all $X \ge 16$ (using $\log 16 = 4 \log 2 > 2.76 > e$, so $\log \log X > 0$ for every $X \ge 16$) yields \eqref{eq:5} (statement 1), and letting $X \to \infty$ gives statement 2.
+\end{proof}
+
+\section{Arbitrary-$\omega$ Asymptotic Exclusions and Closing Disproof}
+
+Our fourteenth theorem establishes two further unconditional arbitrary-$\omega$ barriers against nonsquarefree members of A301893. Note that the only two known nonsquarefree terms of A301893 have the exact primorial-multiple form $18 = 3 P_2$ and $150 = 5 P_3$; parts 1 and 2 of Theorem~14 show that the entire family $p P_i$ ($p \mid P_i$ prime) terminates after finitely many indices $i$, and in fact rules out $b P_i$ for all $P_i$-regular multipliers $b \ge 2$ up to $\exp(c_0 p_i / (\log p_i)^2)$. Part 3 eliminates all sufficiently large integers with $d(m)/2^{\omega(m)} \ge \exp(C_0 \sqrt{(\log m)/\log \log m})$ via an exact continuous-cutoff cancellation that avoids the $O((\log m)/(\log \log m)^2)$ Euler-product error of \eqref{eq:27} altogether.
+
+\begin{theorem}[{Asymptotic exclusion of nonsquarefree primorial multiples and high-multiplicity integers; \leandecl{OeisA301893.lean\allowbreak\#L8100}}]\label{the:14}
+The following exclusions hold.
+\begin{enumerate}
+\item There exist $c_0 > 0$ and $I_0 \ge 3$ such that for all $i \ge I_0$ and all integers $b \ge 2$ with $\mathrm{supp}(b) \subseteq S_i$ and $\log b \le c_0 p_i / (\log p_i)^2$, one has $b P_i \notin \mathrm{A301893}$.
+\item The set $\{i \in \mathbb{N} : \exists p \text{ prime},\; p \mid P_i \text{ and } p P_i \in \mathrm{A301893}\}$ is finite.
+\item There exist $C_0 > 0$ and $M_0 \ge 16$ such that for every integer $m \ge M_0$ satisfying
+\[
+d(m) \ge 2^{\omega(m)} \exp\left(C_0 \sqrt{\frac{\log m}{\log \log m}}\right),
+\]
+
+one has $m \notin \mathrm{A301893}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For statement 1, put $c_0 = 1/50000$, let $i$ be large with $y = p_i$ and saddle point $\beta = \beta_i \le 2 / \log y$, and let $b \ge 2$ satisfy $\mathrm{supp}(b) \subseteq S_i$ and $\log b \le c_0 y / (\log y)^2$. Then $M = b P_i$ has $\mathrm{supp}(M) = S_i$ and $d(M) \ge 2^i$, so the Rankin bound \eqref{eq:14} at $\beta$ gives
+\[
+\begin{aligned}
+\log \rho(M) &\le \beta \log P_i + \Phi_{S_i}(\beta) - i \log 2 + \beta \log b \\
+&\le \beta \log P_i + \Phi_{S_i}(\beta) - i \log 2 + \frac{1}{25000} \, \frac{y}{(\log y)^3}.
+\end{aligned}
+\]
+
+Meanwhile, the prime-truncated witness $m' = P_{i-k} q$ from the proof of Theorem~11 satisfies $1 \le m' < P_i < b P_i = M$ and $\log \rho(m') \ge \beta \log P_i + \Phi_{S_i}(\beta) - i \log 2 + (1/4000) y / (\log y)^3 > \log \rho(M)$, so $M \notin \mathrm{A301893}$.
+
+For statement 2, if $p \mid P_i$ is prime then $2 \le p \le p_i = y$, $\mathrm{supp}(p) = \{p\} \subseteq S_i$, and $\log p \le \log y \le c_0 y / (\log y)^2$ for all sufficiently large $i$, so statement 1 forbids $p P_i \in \mathrm{A301893}$.
+
+For statement 3, put $C_0 = 160$, let $m$ be sufficiently large, write $L = \log m$, and set $\Delta = 46 \sqrt{L \log L}$. For each integer $n \ge 2$, let $\mathcal{P}_n = \{p \le n : p \text{ prime}\}$ and $F(n) = \mu_{\mathcal{P}_n}((\log 2)/\log n)$. Since $F(2) = \log 2 \le L - \Delta$ while $F(\lfloor 2 L \rfloor + 2) \ge \vartheta(\lfloor 2 L \rfloor + 2) > L - \Delta$, there is a largest integer $N \in [2, \lfloor 2 L \rfloor + 1]$ with $F(N) \le L - \Delta$. On the closed interval $[N, N + 1]$, the function $g(z) = \mu_{\mathcal{P}_N}((\log 2)/\log z)$ is continuous. If $g(N + 1) \ge L - \Delta$, choose $z \in [N, N + 1]$ with $g(z) = L - \Delta$ by the intermediate value theorem; if $g(N + 1) < L - \Delta$, set $z = N + 1$ and note that $L - \Delta < F(N + 1) \le g(N + 1) + \log(N + 1)$ because any prime at $p = N + 1 = z$ contributes $(\log z)/(z^{(\log 2)/\log z} - 1) = \log z$. In both cases, setting $S = \mathcal{P}_N$ and $\gamma = (\log 2)/\log z$, we have $L - \Delta - \log z \le \mu_S(\gamma) \le L - \Delta$ and the \emph{exact} Euler-product identity
+\begin{equation}\label{eq:30}
+\sum_{p \le z} \bigl(-\log(1 - p^{-\gamma}) - \log 2\bigr) = \Phi_S(\gamma) - |S| \log 2,
+\end{equation}
+
+because even when $z = N + 1$ is prime, the sole extra prime $p = z$ satisfies $z^{-\gamma} = 1/2$ and hence $-\log(1 - z^{-\gamma}) - \log 2 = 0$. Splitting $S$ at $\sqrt{z}$ yields $\mu_S(\gamma) \le 5 K z + 4000$, so $L / (8 K) \le z \le 2 L + 4$ and $(1/2) \log L \le \log z \le 2 \log L$. Furthermore, $\sum_{p \in S} \log p \le \mu_S(\gamma) \le L - \Delta$, so $(2 \lfloor z \rfloor + 5) \prod_{p \in S} p \le m$, and Lemma~1(3) produces a prime $q > \lfloor z \rfloor$ such that $w = q \prod_{p \in S} p$ satisfies $m / 2 \le w < m$, $d(w) = 2^{|S| + 1}$, and $r(w) \ge \Psi_S(w)$. By Lemma~1(2), $V_S(\gamma) \le 100 z \log z \le 500 L \log L \le (\log w - \mu_S(\gamma))^2 / 4$, so applying \eqref{eq:15} directly at $\alpha = \gamma$ (with $\delta = \log w - \mu_S(\gamma) \ge \Delta - \log 2$) yields
+\[
+\begin{aligned}
+\log \rho(w) &\ge \gamma (\mu_S(\gamma) - \delta) + \Phi_S(\gamma) - |S| \log 2 - 2 \log 2 \\
+&\ge \gamma L + \Phi_S(\gamma) - |S| \log 2 - 150 \sqrt{\frac{L}{\log L}},
+\end{aligned}
+\]
+
+since $\gamma (L - \mu_S(\gamma) + \delta) \le ((7/5)/\log L)(98 \sqrt{L \log L}) = (686/5) \sqrt{L / \log L}$. Comparing with \eqref{eq:26} applied to $m$ at the \emph{same} $(z, \gamma)$ and substituting \eqref{eq:30} and $\log(d(m)/2^{\omega(m)}) \ge 160 \sqrt{L / \log L}$ yields
+\[
+\log \rho(m) \le \gamma L + \Phi_S(\gamma) - |S| \log 2 - 160 \sqrt{\frac{L}{\log L}} < \log \rho(w),
+\]
+
+with identical cancellation of $\gamma L + \Phi_S(\gamma) - |S| \log 2$. Hence $\rho(m) < \rho(w)$ with $1 \le w < m$, so $m \notin \mathrm{A301893}$.
+\end{proof}
+
+\begin{theorem}[{Unconditional disproof of Conjecture~2 of OEIS A301893; \leandecl{OeisA301893.lean\allowbreak\#L8493}}]\label{the:15}
+It is false that for every $i \in \mathbb{N}$ with $i = 0$ or $i > 2$, the primorial $P_i$ belongs to $\mathrm{A301893}$:
+\[
+\neg \bigl(\forall i \in \mathbb{N},\; (i = 0 \lor 2 < i) \to P_i \in \mathrm{A301893}\bigr).
+\]
+\end{theorem}
+
+\begin{proof}
+By Theorem~11, there exists $I_0 \ge 3$ such that $P_i \notin \mathrm{A301893}$ for every $i \ge I_0$. Specializing the universal statement to $i = I_0$ (which satisfies $2 < I_0$) yields a direct contradiction.
+\end{proof}
+
+\section{Formal Verification in Lean 4}
+
+Every definition and theorem in Sections 2--7 is formalized in Lean~4 in \leandecl{OeisA301893.lean} over Mathlib, using only the single import \leandecl{Mathlib.\allowbreak NumberTheory.\allowbreak Bertrand} (requiring neither the Prime Number Theorem nor any complex-analytic library). Every theorem compiles cleanly under the full Mathlib standard linter set with zero incomplete proofs, zero custom axioms, zero reflection tactics, and default heartbeat limits, and depends solely on the three standard foundational axioms \leandecl{propext}, \leandecl{Classical.choice}, and \leandecl{Quot.sound}. Table~\ref{tab:lean} summarizes the correspondence between the fifteen public theorems of \leandecl{OeisA301893.lean} and the mathematical results above.
+\begin{table}[htbp]
+\centering
+\caption{Summary of exported theorems in \leandecl{OeisA301893.lean}.}
+\label{tab:lean}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{2.22in}>{\raggedright\arraybackslash}p{1.85in}@{}}
+\toprule
+Result & Lean 4 declaration & Summary \\
+\midrule
+Theorem~1 & \leandecl{regularCount\_\allowbreak support\_\allowbreak recurrence\_\allowbreak and\_\allowbreak compression} & Support identity, deletion, compression \\
+Theorem~2 & \leandecl{smoothCount\_\allowbreak simplex\_\allowbreak bounds\_\allowbreak and\_\allowbreak fixed\_\allowbreak omega\_\allowbreak finiteness} & Simplex bounds, fixed-$\omega$ finiteness \\
+Theorem~3 & \leandecl{a301893\_\allowbreak initial\_\allowbreak classification\_\allowbreak and\_\allowbreak small\_\allowbreak primorials} & Exact $[1, 210]$ set and $P_0, \ldots, P_6$ \\
+Theorem~4 & \leandecl{a301893\_\allowbreak nonsquarefree\_\allowbreak omega\_\allowbreak le\_\allowbreak two} & Nonsquarefree $\omega \le 2$: $\{18\}$ \\
+Theorem~5 & \leandecl{a301893\_\allowbreak nonsquarefree\_\allowbreak omega\_\allowbreak three} & Nonsquarefree $\omega = 3$: $\{150\}$ \\
+Theorem~6 & \leandecl{a301893\_\allowbreak nonsquarefree\_\allowbreak omega\_\allowbreak four\_\allowbreak and\_\allowbreak combined} & Nonsquarefree $\omega \le 4$: $\{18, 150\}$ \\
+Theorem~7 & \leandecl{a301893\_\allowbreak nonsquarefree\_\allowbreak large\_\allowbreak prime\_\allowbreak exclusion} & Uniform exclusions for $B p^a$ and $B p$ \\
+Theorem~8 & \leandecl{chebyshev\_\allowbreak theta\_\allowbreak two\_\allowbreak sided\_\allowbreak sandwich} & Chebyshev sandwich and prime tail \\
+Theorem~9 & \leandecl{smoothCount\_\allowbreak rankin\_\allowbreak tilted\_\allowbreak chebyshev\_\allowbreak and\_\allowbreak convexity} & Rankin, tilted Chebyshev, convexity \\
+Theorem~10 & \leandecl{primorial\_\allowbreak saddle\_\allowbreak point\_\allowbreak asymptotics} & Zero-PNT bracket for $p_i^{\beta_i}$ \\
+Theorem~11 & \leandecl{primorial\_\allowbreak ratio\_\allowbreak stretched\_\allowbreak exponential\_\allowbreak deficit} & Witness $P_{i-k} q < P_i$, $P_i \notin \mathrm{A301893}$ \\
+Theorem~12 & \leandecl{primorial\_\allowbreak deficit\_\allowbreak matching\_\allowbreak upper\_\allowbreak bound\_\allowbreak and\_\allowbreak finiteness} & Sharp $\Theta(i / (\log i)^2)$ deficit, finiteness \\
+Theorem~13 & \leandecl{global\_\allowbreak record\_\allowbreak envelope\_\allowbreak and\_\allowbreak primorial\_\allowbreak regular\_\allowbreak asymptotics} & Exact $\log 2$ envelope and A363061 law \\
+Theorem~14 & \leandecl{a301893\_\allowbreak nonsquarefree\_\allowbreak primorial\_\allowbreak multiples\_\allowbreak and\_\allowbreak high\_\allowbreak multiplicity} & Exclusions for $b P_i$, $p P_i$, high $d(m)$ \\
+Theorem~15 & \leandecl{not\_\allowbreak a301893\_\allowbreak primorial\_\allowbreak conjecture} & Disproof of Conjecture 2 of A301893 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\clearpage
+\begin{thebibliography}{99}
+
+\bibitem{Chebyshev1852}
+P.~L. Chebyshev, \emph{M\'emoire sur les nombres premiers}, J. Math. Pures Appl. (1) \textbf{17} (1852), 366--390, \url{https://www.numdam.org/item/JMPA_1852_1_17__366_0/}.
+
+\bibitem{deBruijn1951}
+N.~G. de~Bruijn, \emph{On the number of positive integers $\le x$ and free of prime factors $> y$}, Nederl. Akad. Wetensch. Proc. Ser. A \textbf{54} (Indag. Math. \textbf{13}) (1951), 50--60, \url{https://doi.org/10.1016/S1385-7258(51)50008-2}.
+
+\bibitem{deBruijn1966}
+N.~G. de~Bruijn, \emph{On the number of positive integers $\le x$ and free of prime factors $> y$, II}, Nederl. Akad. Wetensch. Proc. Ser. A \textbf{69} (Indag. Math. \textbf{28}) (1966), 239--247, \url{https://doi.org/10.1016/S1385-7258(66)50029-4}.
+
+\bibitem{Ennola1969}
+V.~Ennola, \emph{On numbers with small prime divisors}, Ann. Acad. Sci. Fenn. Ser. A I \textbf{440} (1969), 1--16, \url{https://doi.org/10.5186/aasfm.1969.440}.
+
+\bibitem{Erdos1932}
+P.~Erd\H{o}s, \emph{Beweis eines Satzes von Tschebyschef}, Acta Litt. Sci. Szeged \textbf{5} (1932), 194--198, \url{https://www.renyi.hu/~p_erdos/1932-01.pdf}.
+
+\bibitem{Granville2008}
+A.~Granville, \emph{Smooth numbers: computational number theory and beyond}, in Algorithmic Number Theory: Lattices, Number Fields, Curves and Cryptography, Math. Sci. Res. Inst. Publ., vol.~44, Cambridge Univ. Press, Cambridge, 2008, 267--324, \url{https://doi.org/10.1017/9781139049801.010}.
+
+\bibitem{HardyWright2008}
+G.~H. Hardy and E.~M. Wright, \emph{An Introduction to the Theory of Numbers}, 6th ed., Oxford Univ. Press, Oxford, 2008, \url{https://doi.org/10.1093/oso/9780199219858.001.0001}.
+
+\bibitem{HildebrandTenenbaum1986}
+A.~Hildebrand and G.~Tenenbaum, \emph{On integers free of large prime factors}, Trans. Amer. Math. Soc. \textbf{296} (1986), no.~1, 265--290, \url{https://doi.org/10.1090/S0002-9947-1986-0837811-1}.
+
+\bibitem{OEISA000005}
+OEIS Foundation Inc., \emph{The On-Line Encyclopedia of Integer Sequences, Entry A000005: $d(n)$ (also called $\tau(n)$ or $\sigma_0(n)$), the number of divisors of $n$}, \url{https://oeis.org/A000005}.
+
+\bibitem{OEISA002110}
+OEIS Foundation Inc., \emph{The On-Line Encyclopedia of Integer Sequences, Entry A002110: Primorial numbers (first definition): product of first $n$ primes}, \url{https://oeis.org/A002110}.
+
+\bibitem{OEISA010846}
+OEIS Foundation Inc., \emph{The On-Line Encyclopedia of Integer Sequences, Entry A010846: Number of numbers $\le n$ whose set of prime factors is a subset of the set of prime factors of $n$}, \url{https://oeis.org/A010846}.
+
+\bibitem{OEISA301893}
+OEIS Foundation Inc., \emph{The On-Line Encyclopedia of Integer Sequences, Entry A301893: Numbers $m$ that set records for the ratio A010846($m$)/A000005($m$)}, \url{https://oeis.org/A301893}.
+
+\bibitem{OEISA363061}
+OEIS Foundation Inc., \emph{The On-Line Encyclopedia of Integer Sequences, Entry A363061: Number of $k \le P(n)$ such that $\mathrm{rad}(k) \mid P(n)$, where $\mathrm{rad}(n) = \mathrm{A007947}(n)$ and $P(n) = \mathrm{A002110}(n)$}, \url{https://oeis.org/A363061}.
+
+\bibitem{Rankin1938}
+R.~A. Rankin, \emph{The difference between consecutive prime numbers}, J. London Math. Soc. \textbf{13} (1938), no.~4, 242--247, \url{https://doi.org/10.1112/jlms/s1-13.4.242}.
+
+\bibitem{Tenenbaum2015}
+G.~Tenenbaum, \emph{Introduction to Analytic and Probabilistic Number Theory}, 3rd ed., Grad. Stud. Math., vol.~163, Amer. Math. Soc., Providence, RI, 2015, \url{https://doi.org/10.1090/gsm/163}.
+
+\end{thebibliography}
+
+\end{document}

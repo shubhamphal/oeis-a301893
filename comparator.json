@@ -1,0 +1,27 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "OeisA301893.regularCount_support_recurrence_and_compression",
+    "OeisA301893.smoothCount_simplex_bounds_and_fixed_omega_finiteness",
+    "OeisA301893.a301893_initial_classification_and_small_primorials",
+    "OeisA301893.a301893_nonsquarefree_omega_le_two",
+    "OeisA301893.a301893_nonsquarefree_omega_three",
+    "OeisA301893.a301893_nonsquarefree_omega_four_and_combined",
+    "OeisA301893.a301893_nonsquarefree_large_prime_exclusion",
+    "OeisA301893.chebyshev_theta_two_sided_sandwich",
+    "OeisA301893.smoothCount_rankin_tilted_chebyshev_and_convexity",
+    "OeisA301893.primorial_saddle_point_asymptotics",
+    "OeisA301893.primorial_ratio_stretched_exponential_deficit",
+    "OeisA301893.primorial_deficit_matching_upper_bound_and_finiteness",
+    "OeisA301893.global_record_envelope_and_primorial_regular_asymptotics",
+    "OeisA301893.a301893_nonsquarefree_primorial_multiples_and_high_multiplicity",
+    "OeisA301893.not_a301893_primorial_conjecture"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}

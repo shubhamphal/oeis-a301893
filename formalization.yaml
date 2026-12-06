@@ -1,0 +1,200 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Saddle-Point Deficit and Unconditional Disproof of the Primorial Record Conjecture for OEIS A301893"
+  description: >-
+    Unconditional Lean 4 disproof of Conjecture 2 of OEIS entry A301893
+    ("Numbers m that set records for the ratio A010846(m)/A000005(m).",
+    authored March 28, 2018 by Michael De Vlieger), together with a
+    self-contained zero-Prime-Number-Theorem analytic and arithmetic theory of
+    regular-to-divisor ratio records and stratified resolutions toward
+    Conjecture 1, accompanied by the 29-page AMS LaTeX paper in
+    paper/oeis_a301893.tex. Importing solely Mathlib.NumberTheory.Bertrand and
+    using zero computational-reflection tactics or complex analysis, we combine
+    an explicit mod-30 Chebyshev prime sandwich with Rankin upper bounds, a
+    factorized tilted Chebyshev lower bound, and monotone-variance Legendre
+    convexity to prove that the unique primorial saddle point beta_i solving
+    smoothMean (firstPrimes i) beta_i = log (primorial i) satisfies
+    2 + (11/10) / log p_i <= p_i ^ beta_i <= 2 + (5/2) / log p_i for all
+    sufficiently large i. Truncating k top primes of primorial i and
+    multiplying primorial (i - k) by a single dyadic Bertrand prime yields
+    squarefree witnesses m < primorial i achieving
+    log (regularDivisorRatio m / regularDivisorRatio (primorial i)) >=
+    c * i / (log i) ^ 2, matched by a sharp C * i / (log i) ^ 2 global upper
+    bound; hence only finitely many primorials belong to OEIS A301893 and
+    Conjecture 2 is false. We also prove the exact log 2 global record
+    envelope for maxRegularDivisorRatio X and primorialRegularCount i
+    (OEIS A363061), finiteness of every fixed-omega stratum, the exact initial
+    segment on [1, 210] and membership of primorial i for i in {0, 2, 3, 4, 5,
+    6}, the unconditional classification {18, 150} of all nonsquarefree terms
+    with omega(m) <= 4, and arbitrary-omega exclusions for large-prime factors,
+    nonsquarefree primorial multiples, and high-multiplicity integers.
+  authors:
+    - "Shubham Milind Phal"
+    - "Gemini (Google DeepMind)"
+  responsible_maintainers:
+    - "Shubham Milind Phal"
+  license: "Apache-2.0"
+  homepage: "https://github.com/shubhamphal/oeis-a301893"
+
+classification:
+  arxiv: ["math.NT"]
+  msc2020: ["11A25", "11N25", "11N37", "11N56"]
+
+sources:
+  - title: "Saddle-Point Deficit and Unconditional Disproof of the Primorial Record Conjecture for OEIS A301893"
+    authors:
+      - "Shubham Milind Phal"
+      - "Gemini (Google DeepMind)"
+    type: "original-proof"
+    location: "paper/oeis_a301893.tex"
+    relationship: "other"
+    note: "Original unconditional zero-PNT saddle-point disproof of Conjecture 2 of OEIS A301893 (including the sharp Theta(i / (log i)^2) logarithmic primorial deficit and finiteness of primorial terms in A301893), exact log 2 global envelope and OEIS A363061 asymptotics, fixed-omega finiteness, initial classification on [1, 210] and primorials up to P_6, complete nonsquarefree classification {18, 150} for omega(m) <= 4, and arbitrary-omega nonsquarefree exclusion theorems, formalized in Lean 4 with companion 29-page AMS LaTeX paper (paper/oeis_a301893.tex, paper/oeis_a301893.pdf)."
+    license: "Apache-2.0"
+    author_endorsement: "participated"
+  - title: "Numbers m that set records for the ratio A010846(m)/A000005(m)."
+    contributors:
+      - name: "Michael De Vlieger"
+        role: "problem-proposer"
+    id: "https://oeis.org/A301893"
+    type: "web post"
+    location: "https://oeis.org/A301893"
+    relationship: "background"
+    note: "OEIS sequence A301893 (authored March 28, 2018 by Michael De Vlieger), defining strict record setters for A010846(m)/A000005(m) and posing Conjecture 1 (the only nonsquarefree terms are 18 and 150) and Conjecture 2 (primorials A002110(i) for i = 0 and i > 2 are in the sequence), alongside companion OEIS sequences A363061 (David A. Corneth and Michael De Vlieger, June 16, 2023), A010846 (Olivier Gerard), A002110, and A000005."
+    license: "CC-BY-SA-4.0"
+    author_endorsement: "not-contacted"
+  - title: "The difference between consecutive prime numbers"
+    authors:
+      - "R. A. Rankin"
+    type: "paper"
+    location: "Journal of the London Mathematical Society 13 (1938), no. 4, 242-247 (doi:10.1112/jlms/s1-13.4.242)"
+    relationship: "background"
+    note: "Introduces Rankin's exponential-moment upper bound on smooth-number counting functions, alongside Chebyshev's elementary prime-counting bounds (1852) and Erdos's proof of Bertrand's postulate (1932)."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "On integers free of large prime factors"
+    authors:
+      - "A. Hildebrand"
+      - "G. Tenenbaum"
+    type: "paper"
+    location: "Transactions of the American Mathematical Society 296 (1986), no. 1, 265-290 (doi:10.1090/S0002-9947-1986-0837811-1)"
+    relationship: "background"
+    note: "Classical saddle-point theory for smooth numbers Psi(x, y), following de Bruijn (1951, doi:10.1016/S1385-7258(51)50008-2; 1966, doi:10.1016/S1385-7258(66)50029-4) and Ennola (1969, doi:10.5186/aasfm.1969.440); the formalization here replaces contour integration and PNT with a self-contained real-variable tilted Chebyshev inequality on finite prime supports."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Gemini"]
+      framework: "Google DeepMind multi-agent proving harness"
+      tool_setup: "Gemini multi-agent system performing analytic number-theoretic proof discovery, self-contained Lean 4 formalization, independent referee and comparator verification, and companion AMS LaTeX paper authoring."
+      cost:
+        wall_time: "approximately 5 hours end-to-end"
+        spend_usd: "not tracked"
+        hardware: "cloud compute"
+      prompting_notes: "Problem sourced from OEIS entry A301893; formalized from first principles over Mathlib.NumberTheory.Bertrand without sorry, decide, native_decide, heartbeat overrides, or custom axioms, and audited independently."
+  spend_usd: "not tracked"
+  notes: "Human author directed problem selection, prior-art verification, and submission review; Gemini agents discovered and formalized the zero-PNT primorial saddle-point shift, the stretched-exponential prime-truncation disproof of Conjecture 2 and matching upper bound, the global log 2 record envelope, and the low-omega and arbitrary-omega nonsquarefree classification and exclusion theorems in OeisA301893.lean, and prepared paper/oeis_a301893.tex."
+
+fidelity:
+  divergences: >-
+    None. The regular-number counting function regularCount m counts k in
+    Finset.Icc 1 m for which there exists e : Nat with k | m ^ e (matching
+    OEIS A010846 verbatim), divisorCount m is m.divisors.card (matching
+    OEIS A000005), IsA301893 m states 1 <= m and strict cross-multiplied
+    dominance regularCount k * m.divisors.card < regularCount m *
+    k.divisors.card for all 1 <= k < m (proved equivalent to strict real
+    inequality of regularDivisorRatio), primorial i is the product of the first
+    i primes Nat.nth Nat.Prime k (matching OEIS A002110 with primorial 0 = 1),
+    and not_a301893_primorial_conjecture refutes verbatim the universal
+    statement that IsA301893 (primorial i) holds for every i with i = 0 or
+    2 < i (and primorial_deficit_matching_upper_bound_and_finiteness proves
+    more strongly that {i : Nat | IsA301893 (primorial i)} is finite), with
+    zero unformalized hypotheses.
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Shubham Milind Phal"
+  notes: "Verified via the Lean 4 kernel and official comparator across all 15 exported theorems (zero sorry, zero decide or native_decide, zero set_option or maxHeartbeats overrides, sole import Mathlib.NumberTheory.Bertrand, depending solely on propext, Classical.choice, and Quot.sound), independent exact numerical verification against all 48 published terms of OEIS A301893, OEIS A363061(0..13), 50-digit primorial saddle points, and prime-truncated counterexamples at i = 11, 12, 13, and declaration-level alignment check against paper/oeis_a301893.tex."
+
+alignment:
+  namespace: "OeisA301893"
+  statements:
+    - source: "Theorem 1 (paper/oeis_a301893.tex)"
+      lean: "OeisA301893.regularCount_support_recurrence_and_compression"
+      module: "OeisA301893"
+      status: "proved"
+      note: "Proves equivalence of cross-multiplied and real-ratio record conditions, regularCount m = smoothCount m.primeFactors m, prime-deletion recurrence and stratification, injective prime-compression monotonicity, and regularCount m = divisorCount m if and only if omega(m) <= 1."
+    - source: "Theorem 2 (paper/oeis_a301893.tex)"
+      lean: "OeisA301893.smoothCount_simplex_bounds_and_fixed_omega_finiteness"
+      module: "OeisA301893"
+      status: "proved"
+      note: "Proves two-sided weighted lattice-simplex bounds on smoothCount S x, finiteness of {m | IsA301893 m and omega(m) = k} for every k, infinitude of A301893, divergence of omega(m) along A301893, and super-polylogarithmic growth of maxRegularDivisorRatio X."
+    - source: "Theorem 3 (paper/oeis_a301893.tex)"
+      lean: "OeisA301893.a301893_initial_classification_and_small_primorials"
+      module: "OeisA301893"
+      status: "proved"
+      note: "Determines A301893 on [1, 210] as the 15-element set a301893UpTo210, establishes A301893 membership of primorial i for i in {0, 2, 3, 4, 5, 6} (and non-membership of primorial 1), evaluates A363061(0..6), d(18) = 6, d(150) = 12, and verifies that 36330 and 46410 strictly exceed regularDivisorRatio (primorial 6)."
+    - source: "Theorem 4 (paper/oeis_a301893.tex)"
+      lean: "OeisA301893.a301893_nonsquarefree_omega_le_two"
+      module: "OeisA301893"
+      status: "proved"
+      note: "Classifies all nonsquarefree members of OEIS A301893 with omega(m) <= 2 unconditionally as the singleton {18}."
+    - source: "Theorem 5 (paper/oeis_a301893.tex)"
+      lean: "OeisA301893.a301893_nonsquarefree_omega_three"
+      module: "OeisA301893"
+      status: "proved"
+      note: "Classifies all nonsquarefree members of OEIS A301893 with omega(m) = 3 unconditionally as the singleton {150}."
+    - source: "Theorem 6 (paper/oeis_a301893.tex)"
+      lean: "OeisA301893.a301893_nonsquarefree_omega_four_and_combined"
+      module: "OeisA301893"
+      status: "proved"
+      note: "Proves that no nonsquarefree natural number with omega(m) = 4 belongs to OEIS A301893, yielding the complete unconditional classification {18, 150} of all nonsquarefree A301893 terms with omega(m) <= 4."
+    - source: "Theorem 7 (paper/oeis_a301893.tex)"
+      lean: "OeisA301893.a301893_nonsquarefree_large_prime_exclusion"
+      module: "OeisA301893"
+      status: "proved"
+      note: "Proves for every nonempty finite set S of primes a uniform prime threshold Q_0 excluding both B * p ^ a (for all S-supported B >= 1 and a >= 2) and B * p (for all nonsquarefree S-supported B >= 1) from OEIS A301893 whenever p >= Q_0."
+    - source: "Theorem 8 (paper/oeis_a301893.tex)"
+      lean: "OeisA301893.chebyshev_theta_two_sided_sandwich"
+      module: "OeisA301893"
+      status: "proved"
+      note: "Proves the explicit mod-30 Chebyshev sandwich chebyshevConst * x - C * sqrt x * (log x)^2 <= chebyshevTheta x <= (6/5) * chebyshevConst * x + C * (log x)^2 with chebyshevConst > 9212/10000 and (6/5) * chebyshevConst < 11056/10000, log (primorial i) = chebyshevTheta p_i, and linear prime counts on (kappa * x, x] for all 0 < kappa < 5/6."
+    - source: "Theorem 9 (paper/oeis_a301893.tex)"
+      lean: "OeisA301893.smoothCount_rankin_tilted_chebyshev_and_convexity"
+      module: "OeisA301893"
+      status: "proved"
+      note: "Establishes Rankin's upper bound, the factorized tilted Chebyshev lower bound, existence and uniqueness of the saddle point smoothMean S alpha = T, strict antitonicity of smoothVariance S, and the second-order Legendre upper bound on finite prime supports."
+    - source: "Theorem 10 (paper/oeis_a301893.tex)"
+      lean: "OeisA301893.primorial_saddle_point_asymptotics"
+      module: "OeisA301893"
+      status: "proved"
+      note: "Proves p_i ^ beta > 2 for all i >= 2 and the zero-PNT second-order bracket 2 + (11/10) / log p_i <= p_i ^ beta <= 2 + (5/2) / log p_i for the primorial saddle point for all sufficiently large i."
+    - source: "Theorem 11 (paper/oeis_a301893.tex)"
+      lean: "OeisA301893.primorial_ratio_stretched_exponential_deficit"
+      module: "OeisA301893"
+      status: "proved"
+      note: "Constructs for every sufficiently large i a prime-truncated squarefree witness m = primorial (i - k) * q < primorial i (with primorial i <= 2 * m) beating regularDivisorRatio (primorial i) by at least exp(c * i / (log i)^2) and exp(c * p_i / (log p_i)^3), forcing not IsA301893 (primorial i)."
+    - source: "Theorem 12 (paper/oeis_a301893.tex)"
+      lean: "OeisA301893.primorial_deficit_matching_upper_bound_and_finiteness"
+      module: "OeisA301893"
+      status: "proved"
+      note: "Proves the matching C * i / (log i)^2 upper bound establishing exact Theta(i / (log i)^2) order of the logarithmic primorial deficit, divergence of maxRegularDivisorRatio (primorial i - 1) / regularDivisorRatio (primorial i), and finiteness of {i | IsA301893 (primorial i)}."
+    - source: "Theorem 13 (paper/oeis_a301893.tex)"
+      lean: "OeisA301893.global_record_envelope_and_primorial_regular_asymptotics"
+      module: "OeisA301893"
+      status: "proved"
+      note: "Proves the exact zero-PNT first-order asymptotic law log 2 (with quantitative O(1 / log (log X)) error) for log (maxRegularDivisorRatio X) / (log X / log (log X)) and log (regularDivisorRatio (primorial i)) / (log (primorial i) / log (log (primorial i))), and the resulting asymptotic law for A363061(i)."
+    - source: "Theorem 14 (paper/oeis_a301893.tex)"
+      lean: "OeisA301893.a301893_nonsquarefree_primorial_multiples_and_high_multiplicity"
+      module: "OeisA301893"
+      status: "proved"
+      note: "Excludes from OEIS A301893 all nonsquarefree primorial multiples b * primorial i with supp(b) <= firstPrimes i and log b <= c_0 * p_i / (log p_i)^2 (showing finiteness of p * primorial i records for p | primorial i), and all large m with divisorCount m >= 2 ^ omega(m) * exp(C_0 * sqrt(log m / log (log m)))."
+    - source: "Theorem 15 (paper/oeis_a301893.tex); main disproof of Conjecture 2 of OEIS A301893"
+      lean: "OeisA301893.not_a301893_primorial_conjecture"
+      module: "OeisA301893"
+      status: "proved"
+      note: "Unconditionally refutes Conjecture 2 of OEIS A301893: it is false that IsA301893 (primorial i) holds for every i : Nat with i = 0 or 2 < i."
