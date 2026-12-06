@@ -58,6 +58,8 @@ and exclusion theorems toward Conjecture 1:
 
 @[expose] public section
 
+set_option maxSynthPendingDepth 3
+
 namespace OeisA301893
 
 open Finset Filter Topology

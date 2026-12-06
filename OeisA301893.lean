@@ -3366,7 +3366,7 @@ private theorem pB36 {S : Finset ℕ} (hp : ∀ p ∈ S, p.Prime) (x : ℕ) (hx 
       prod_congr rfl fun p _ =>
         Fin.sum_univ_eq_sum_range (fun k => ((p.1 : ℝ) ^ (-α)) ^ k) (x + 1),
       prod_coe_sort S (fun p => ∑ k ∈ range (x + 1), ((p : ℝ) ^ (-α)) ^ k)]
-    exact prod_le_prod (fun p h => sum_nonneg fun k _ => pow_nonneg (hr p h).1.le k) fun p h => by
+    exact prod_le_prod₀ (fun p h => sum_nonneg fun k _ => pow_nonneg (hr p h).1.le k) fun p h => by
       rw [← one_div, le_div_iff₀' (by linarith [(hr p h).2]), pB28]
       linarith [pow_pos (hr p h).1 (x + 1)]
 
@@ -3441,7 +3441,7 @@ private theorem pB37 {S : Finset ℕ} (hS : S.Nonempty) (hpS : ∀ p ∈ S, p.Pr
         have hg : ∀ p ∈ U, 1 - r p.1 ^ N = (1 - r p.1) * ∑ k ∈ range N, g p k * r p.1 ^ k :=
           fun p h => by simp [g, show p ≠ a from fun e => h1 (e ▸ h),
             show p ≠ b from fun e => h2 (e ▸ h), pB28]
-        exact prod_le_one (fun p h => hg p h ▸ (h01 p).1) fun p h => hg p h ▸ (h01 p).2
+        exact prod_le_one₀ (fun p h => hg p h ▸ (h01 p).1) fun p h => hg p h ▸ (h01 p).2
       by_cases hab : a = b
       · subst hab; rw [if_pos rfl]
         have hh := (mul_le_mul_of_nonneg_right (pB29 (hr a.1 a.2).1 (hr a.1 a.2).2 N).2
